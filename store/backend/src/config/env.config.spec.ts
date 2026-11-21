@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateEnv } from '../env.config.js';
+import { validateEnv } from './env.config.js';
 
 const VALID = { DATABASE_URL: 'postgresql://user:pass@host/db' };
 
