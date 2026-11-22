@@ -1,3 +1,4 @@
+
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
@@ -7,24 +8,77 @@ import { FILTERS } from './seed-data/filters.js';
 import { HERO_SLIDES } from './seed-data/hero-slides.js';
 import { buildProducts, type ProductSeed } from './seed-data/products.js';
 
-/** Migrations and seeding use the direct (non-pooled) connection when available. */
+/**
+ * Migrations and seeding use the direct (non-pooled) connection when available.
+ */
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
-if (!connectionString) throw new Error('DIRECT_URL or DATABASE_URL must be set');
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+if (!connectionString) {
+  throw new Error('DIRECT_URL or DATABASE_URL must be set');
+}
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString }),
+});
+
+/**
+ * Interactive transaction options.
+ */
+const TX_OPTIONS = {
+  maxWait: 20_000,
+  timeout: 60_000,
+} as const;
 
 const SELLERS = [
-  { slug: 'nuvora', nameEn: 'Nuvora Official', nameFa: 'نووورا (فروشنده رسمی)', rating: 4.9 },
-  { slug: 'techhub', nameEn: 'TechHub', nameFa: 'تک‌هاب', rating: 4.6 },
-  { slug: 'audiomart', nameEn: 'AudioMart', nameFa: 'آدیومارت', rating: 4.7 },
+  {
+    slug: 'nuvora',
+    nameEn: 'Nuvora Official',
+    nameFa: 'نووورا (فروشنده رسمی)',
+    rating: 4.9,
+  },
+  {
+    slug: 'techhub',
+    nameEn: 'TechHub',
+    nameFa: 'تک‌هاب',
+    rating: 4.6,
+  },
+  {
+    slug: 'audiomart',
+    nameEn: 'AudioMart',
+    nameFa: 'آدیومارت',
+    rating: 4.7,
+  },
 ] as const;
 
 const categoryImage = (name: string): string =>
   `https://placehold.co/160x160/png?text=${encodeURIComponent(name)}`;
 
+/**
+ * Warms up the connection before the first transaction.
+ */
+async function waitForDatabase(): Promise<void> {
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return;
+    } catch (error) {
+      if (attempt === 5) throw error;
+
+      console.log(
+        `Database not ready (attempt ${attempt}/5), retrying...`,
+      );
+
+      await new Promise((resolve) =>
+        setTimeout(resolve, 2_000 * attempt),
+      );
+    }
+  }
+}
+
 async function seedFilters(): Promise<void> {
   for (const filter of FILTERS) {
     const { range } = filter;
+
     const data = {
       key: filter.key,
       type: filter.type,
@@ -39,31 +93,51 @@ async function seedFilters(): Promise<void> {
     };
 
     await prisma.$transaction([
-      prisma.filterDefinition.upsert({ where: { id: filter.id }, create: { id: filter.id, ...data }, update: data }),
-      prisma.filterOption.deleteMany({ where: { definitionId: filter.id } }),
-      prisma.filterOption.createMany({
-        data: (filter.options ?? []).map(([value, labelEn, labelFa], sortOrder) => ({
-          definitionId: filter.id,
-          value,
-          labelEn,
-          labelFa,
-          sortOrder,
-        })),
+      prisma.filterDefinition.upsert({
+        where: { id: filter.id },
+        create: { id: filter.id, ...data },
+        update: data,
       }),
-      prisma.rangePreset.deleteMany({ where: { definitionId: filter.id } }),
+
+      prisma.filterOption.deleteMany({
+        where: { definitionId: filter.id },
+      }),
+
+      prisma.filterOption.createMany({
+        data: (filter.options ?? []).map(
+          ([value, labelEn, labelFa], sortOrder) => ({
+            definitionId: filter.id,
+            value,
+            labelEn,
+            labelFa,
+            sortOrder,
+          }),
+        ),
+      }),
+
+      prisma.rangePreset.deleteMany({
+        where: { definitionId: filter.id },
+      }),
+
       prisma.rangePreset.createMany({
-        data: (range?.presets ?? []).map(([fromValue, toValue], sortOrder) => ({
-          definitionId: filter.id,
-          fromValue,
-          toValue,
-          sortOrder,
-        })),
+        data: (range?.presets ?? []).map(
+          ([fromValue, toValue], sortOrder) => ({
+            definitionId: filter.id,
+            fromValue,
+            toValue,
+            sortOrder,
+          }),
+        ),
       }),
     ]);
   }
 }
 
-async function seedCategory(node: CategorySeed, parentId: string | null, sortOrder: number): Promise<void> {
+async function seedCategory(
+  node: CategorySeed,
+  parentId: string | null,
+  sortOrder: number,
+): Promise<void> {
   const data = {
     slug: node.slug,
     parentId,
@@ -74,8 +148,16 @@ async function seedCategory(node: CategorySeed, parentId: string | null, sortOrd
   };
 
   await prisma.$transaction([
-    prisma.category.upsert({ where: { id: node.id }, create: { id: node.id, ...data }, update: data }),
-    prisma.categoryFilter.deleteMany({ where: { categoryId: node.id } }),
+    prisma.category.upsert({
+      where: { id: node.id },
+      create: { id: node.id, ...data },
+      update: data,
+    }),
+
+    prisma.categoryFilter.deleteMany({
+      where: { categoryId: node.id },
+    }),
+
     prisma.categoryFilter.createMany({
       data: (node.filterIds ?? []).map((filterId, index) => ({
         categoryId: node.id,
@@ -94,29 +176,54 @@ async function seedSellers(): Promise<Map<string, string>> {
   const ids = new Map<string, string>();
 
   for (const seller of SELLERS) {
-    const data = { nameEn: seller.nameEn, nameFa: seller.nameFa, rating: seller.rating };
+    const data = {
+      nameEn: seller.nameEn,
+      nameFa: seller.nameFa,
+      rating: seller.rating,
+    };
+
     const saved = await prisma.seller.upsert({
       where: { slug: seller.slug },
       create: { slug: seller.slug, ...data },
       update: data,
       select: { id: true },
     });
+
     ids.set(seller.slug, saved.id);
   }
+
   return ids;
 }
 
 async function seedHeroSlides(): Promise<void> {
   for (const [sortOrder, slide] of HERO_SLIDES.entries()) {
     const { id, ...fields } = slide;
-    const data = { ...fields, sortOrder, isActive: true };
-    await prisma.heroSlide.upsert({ where: { id }, create: { id, ...data }, update: data });
+
+    const data = {
+      ...fields,
+      sortOrder,
+      isActive: true,
+    };
+
+    await prisma.heroSlide.upsert({
+      where: { id },
+      create: { id, ...data },
+      update: data,
+    });
   }
 }
 
-async function seedProduct(product: ProductSeed, sellerIds: Map<string, string>): Promise<void> {
-  const pricing = computeProductPricing(product.offers.flatMap((offer) => offer.variants));
-  if (!pricing) throw new Error(`Product "${product.slug}" has no variants`);
+async function seedProduct(
+  product: ProductSeed,
+  sellerIds: Map<string, string>,
+): Promise<void> {
+  const pricing = computeProductPricing(
+    product.offers.flatMap((offer) => offer.variants),
+  );
+
+  if (!pricing) {
+    throw new Error(`Product "${product.slug}" has no variants`);
+  }
 
   const data = {
     nameEn: product.nameEn,
@@ -148,26 +255,57 @@ async function seedProduct(product: ProductSeed, sellerIds: Map<string, string>)
       });
 
       // Child rows are rebuilt so a re-run always matches the seed data exactly.
-      await tx.productImage.deleteMany({ where: { productId } });
+      await tx.productImage.deleteMany({
+        where: { productId },
+      });
+
       await tx.productImage.createMany({
-        data: product.gallery.map((url, sortOrder) => ({ productId, url, sortOrder })),
+        data: product.gallery.map((url, sortOrder) => ({
+          productId,
+          url,
+          sortOrder,
+        })),
       });
 
-      await tx.productSpec.deleteMany({ where: { productId } });
+      await tx.productSpec.deleteMany({
+        where: { productId },
+      });
+
       await tx.productSpec.createMany({
-        data: product.specs.map((spec, sortOrder) => ({ productId, ...spec, sortOrder })),
+        data: product.specs.map((spec, sortOrder) => ({
+          productId,
+          ...spec,
+          sortOrder,
+        })),
       });
 
-      await tx.productAttribute.deleteMany({ where: { productId } });
+      await tx.productAttribute.deleteMany({
+        where: { productId },
+      });
+
       await tx.productAttribute.createMany({
-        data: Object.entries(product.attributes).map(([key, value]) => ({ productId, key, value })),
+        data: Object.entries(product.attributes).map(
+          ([key, value]) => ({
+            productId,
+            key,
+            value,
+          }),
+        ),
       });
 
       // Variants are removed with their seller offer (cascade).
-      await tx.productSeller.deleteMany({ where: { productId } });
+      await tx.productSeller.deleteMany({
+        where: { productId },
+      });
+
       for (const [sortOrder, offer] of product.offers.entries()) {
         const sellerId = sellerIds.get(offer.sellerSlug);
-        if (!sellerId) throw new Error(`Unknown seller "${offer.sellerSlug}" for "${product.slug}"`);
+
+        if (!sellerId) {
+          throw new Error(
+            `Unknown seller "${offer.sellerSlug}" for "${product.slug}"`,
+          );
+        }
 
         await tx.productSeller.create({
           data: {
@@ -175,46 +313,61 @@ async function seedProduct(product: ProductSeed, sellerIds: Map<string, string>)
             sellerId,
             sortOrder,
             variants: {
-              create: offer.variants.map((variant, variantOrder) => ({
-                colorKey: variant.key,
-                colorNameEn: variant.nameEn,
-                colorNameFa: variant.nameFa,
-                hex: variant.hex,
-                priceUsd: variant.priceUsd,
-                compareAtPriceUsd: variant.compareAtPriceUsd,
-                stock: variant.stock,
-                sortOrder: variantOrder,
-              })),
+              create: offer.variants.map(
+                (variant, variantOrder) => ({
+                  colorKey: variant.key,
+                  colorNameEn: variant.nameEn,
+                  colorNameFa: variant.nameFa,
+                  hex: variant.hex,
+                  priceUsd: variant.priceUsd,
+                  compareAtPriceUsd: variant.compareAtPriceUsd,
+                  stock: variant.stock,
+                  sortOrder: variantOrder,
+                }),
+              ),
             },
           },
         });
       }
     },
-    { maxWait: 10_000, timeout: 60_000 },
+    TX_OPTIONS,
   );
 }
 
 async function main(): Promise<void> {
+  console.log('Connecting to the database...');
+  await waitForDatabase();
+
   console.log('Seeding filters...');
   await seedFilters();
 
   console.log('Seeding categories...');
-  for (const [index, root] of CATEGORY_TREE.entries()) await seedCategory(root, null, index);
+  for (const [index, root] of CATEGORY_TREE.entries()) {
+    await seedCategory(root, null, index);
+  }
 
   console.log('Seeding sellers and hero slides...');
   const sellerIds = await seedSellers();
   await seedHeroSlides();
 
   const products = buildProducts();
-  console.log(`Seeding ${products.length} products...`);
-  for (const product of products) await seedProduct(product, sellerIds);
 
-  const [categoryCount, productCount, variantCount] = await Promise.all([
-    prisma.category.count(),
-    prisma.product.count(),
-    prisma.productVariant.count(),
-  ]);
-  console.log(`Done: ${categoryCount} categories, ${productCount} products, ${variantCount} variants.`);
+  console.log(`Seeding ${products.length} products...`);
+
+  for (const product of products) {
+    await seedProduct(product, sellerIds);
+  }
+
+  const [categoryCount, productCount, variantCount] =
+    await Promise.all([
+      prisma.category.count(),
+      prisma.product.count(),
+      prisma.productVariant.count(),
+    ]);
+
+  console.log(
+    `Done: ${categoryCount} categories, ${productCount} products, ${variantCount} variants.`,
+  );
 }
 
 main()
