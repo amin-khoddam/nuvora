@@ -3,7 +3,7 @@ import { useAppLocale } from "@/hooks/use-app-locale";
 import type { AppLocale } from "@/i18n/routing";
 import { shouldRetryRequest } from "@/lib/api/errors";
 import { shopService } from "../api/shop.service";
-import { useShopStore } from "../store/shop-store";
+import { selectHasHydrated, useShopStore } from "../store/shop-store";
 import type { CatalogQuery, CurrencyCode, ProductsQuery } from "../types";
 
 const STALE_TIME_MS = 5 * 60_000;
@@ -29,16 +29,27 @@ export const shopKeys = {
 
 const sharedOptions = { staleTime: STALE_TIME_MS, retry: shouldRetryRequest } as const;
 
+/**
+ * Queries whose result depends on the currency wait until the saved currency
+ * has been read from localStorage, so no request goes out with the default
+ * currency first and then again with the saved one.
+ */
+function useIsStoreReady(): boolean {
+  return useShopStore(selectHasHydrated);
+}
+
 /** Price filters come back in the selected currency and labels in the active language. */
 export function useCategories() {
   const currency = useShopStore((state) => state.currency);
   const locale = useAppLocale();
+  const isReady = useIsStoreReady();
 
   return useQuery({
     queryKey: shopKeys.categories(currency, locale),
     queryFn: ({ signal }) => shopService.getCategories(currency, { locale, signal }),
     select: (response) => response.data,
     placeholderData: keepPreviousData,
+    enabled: isReady,
     ...sharedOptions,
   });
 }
@@ -56,6 +67,7 @@ export function useHeroSlides() {
 
 export function useProducts(query: ProductsQuery) {
   const locale = useAppLocale();
+  const isReady = useIsStoreReady();
 
   return useQuery({
     queryKey: shopKeys.products(query, locale),
@@ -63,12 +75,14 @@ export function useProducts(query: ProductsQuery) {
     select: (response) => response.data,
     // Keeps the old carousel visible while a new currency or language loads.
     placeholderData: keepPreviousData,
+    enabled: isReady,
     ...sharedOptions,
   });
 }
 
 export function useProduct(slug: string, currency: CurrencyCode) {
   const locale = useAppLocale();
+  const isReady = useIsStoreReady();
 
   return useQuery({
     queryKey: shopKeys.product(slug, currency, locale),
@@ -76,6 +90,7 @@ export function useProduct(slug: string, currency: CurrencyCode) {
     select: (response) => response.data,
     // A currency or language switch keeps the page; a different product must never show the previous one.
     placeholderData: (previous) => (previous?.data.slug === slug ? previous : undefined),
+    enabled: isReady,
     ...sharedOptions,
   });
 }
@@ -88,6 +103,7 @@ export function useProduct(slug: string, currency: CurrencyCode) {
  */
 export function useCatalog(query: CatalogQuery) {
   const locale = useAppLocale();
+  const isReady = useIsStoreReady();
 
   return useInfiniteQuery({
     queryKey: shopKeys.catalog(query, locale),
@@ -100,6 +116,7 @@ export function useCatalog(query: CatalogQuery) {
       const isSameListing = previous?.category === query.category && previous?.q === query.q;
       return isSameListing ? previousData : undefined;
     },
+    enabled: isReady,
     ...sharedOptions,
   });
 }
@@ -107,12 +124,13 @@ export function useCatalog(query: CatalogQuery) {
 export function useSearchSuggestions(term: string) {
   const currency = useShopStore((state) => state.currency);
   const locale = useAppLocale();
+  const isReady = useIsStoreReady();
 
   return useQuery({
     queryKey: shopKeys.suggestions(term, currency, locale),
     queryFn: ({ signal }) => shopService.getSuggestions(term, currency, { locale, signal }),
     select: (response) => response.data,
-    enabled: term.length >= SEARCH_MIN_LENGTH,
+    enabled: isReady && term.length >= SEARCH_MIN_LENGTH,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
     retry: shouldRetryRequest,
