@@ -110,10 +110,22 @@ export class CurrencyService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async ensureDefaults(): Promise<void> {
-    await this.prisma.currency.createMany({
-      data: SUPPORTED_CURRENCIES.map((code) => ({ code, ...DEFAULT_RATES[code], source: 'default' })),
-      skipDuplicates: true,
-    });
+    try {
+      await this.prisma.currency.createMany({
+        data: SUPPORTED_CURRENCIES.map((code) => ({
+          code,
+          ...DEFAULT_RATES[code],
+          source: 'default',
+        })),
+        skipDuplicates: true,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Could not initialize default currency rates: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   private async queryRates(): Promise<Map<CurrencyCode, CurrencyRate>> {
