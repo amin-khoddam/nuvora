@@ -1,4 +1,4 @@
-export const CURRENCIES = ["USD", "EUR", "GBP"] as const;
+export const CURRENCIES = ["USD", "EUR", "GBP", "AED", "TRY", "IRR"] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number];
 export const DEFAULT_CURRENCY: CurrencyCode = "USD";
 
@@ -160,13 +160,12 @@ export interface ApiItemResponse<T> {
     data: T;
 }
 
+/** Homepage carousels. `sort` omitted means the collection's own order. */
 export interface ProductsQuery {
-    collection: ProductCollection;
-    sort: ProductSort;
-    /** Category id, or null for all categories. */
-    category: string | null;
-    currency: CurrencyCode;
-    limit?: number;
+  collection: ProductCollection;
+  currency: CurrencyCode;
+  sort?: ProductSort;
+  limit?: number;
 }
 
 /** Product listing: category page and search. The page number is passed separately. */

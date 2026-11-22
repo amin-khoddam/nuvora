@@ -1,100 +1,71 @@
-import { apiConfig } from "@/config/api";
+import type { AppLocale } from "@/i18n/routing";
 import { apiClient } from "@/lib/api/client";
-import {
-    getMockCatalog,
-    getMockCategories,
-    getMockHeroSlides,
-    getMockProduct,
-    getMockProducts,
-    getMockSuggestions,
-} from "./mock-handlers";
 import type {
-    ApiItemResponse,
-    ApiListResponse,
-    ApiPagedResponse,
-    CatalogQuery,
-    Category,
-    CurrencyCode,
-    HeroSlide,
-    Product,
-    ProductDetail,
-    ProductsQuery,
-    SearchSuggestions,
+  ApiItemResponse,
+  ApiListResponse,
+  ApiPagedResponse,
+  CatalogQuery,
+  Category,
+  CurrencyCode,
+  HeroSlide,
+  Product,
+  ProductDetail,
+  ProductsQuery,
+  SearchSuggestions,
 } from "../types";
 
 const ENDPOINTS = {
-    categories: "/shop/categories",
-    heroSlides: "/shop/hero-slides",
-    products: "/shop/products",
-    product: (slug: string) => `/shop/products/${encodeURIComponent(slug)}`,
-    catalog: "/shop/catalog",
-    suggestions: "/shop/search/suggestions",
+  categories: "/shop/categories",
+  heroSlides: "/shop/hero-slides",
+  products: "/shop/products",
+  product: (slug: string) => `/shop/products/${encodeURIComponent(slug)}`,
+  catalog: "/shop/catalog",
+  suggestions: "/shop/search/suggestions",
 } as const;
 
-/** Endpoint that exists on the fake API used while mocking. */
-const FAKE_ENDPOINT = "/posts/1";
+interface RequestOptions {
+  /** Sent as `Accept-Language`; the backend localizes names and labels with it. */
+  locale?: AppLocale;
+  signal?: AbortSignal;
+}
 
-/**
- * In mock mode a real request still goes out (so the client, interceptors and
- * error handling are exercised) but its body is discarded and `mock()` is
- * returned. With mocking off the response body is returned as-is, so the
- * backend must match the types in `../types`.
- */
-async function request<T>(
-    endpoint: string,
-    mock: () => T,
-    options: { params?: object; signal?: AbortSignal } = {},
-): Promise<T> {
-    if (apiConfig.useMock) {
-        await apiClient.get(FAKE_ENDPOINT, { signal: options.signal });
-        return mock();
-    }
-
-    const { data } = await apiClient.get<T>(endpoint, options);
-    return data;
+async function get<T>(endpoint: string, params: object | undefined, { locale, signal }: RequestOptions): Promise<T> {
+  const { data } = await apiClient.get<T>(endpoint, {
+    params,
+    signal,
+    headers: locale ? { "Accept-Language": locale } : undefined,
+  });
+  return data;
 }
 
 export const shopService = {
-    getCategories: (currency: CurrencyCode, signal?: AbortSignal) =>
-        request<ApiListResponse<Category>>(ENDPOINTS.categories, () => getMockCategories(currency), {
-            params: { currency },
-            signal,
-        }),
+  getCategories: (currency: CurrencyCode, options: RequestOptions) =>
+    get<ApiListResponse<Category>>(ENDPOINTS.categories, { currency }, options),
 
-    getHeroSlides: (signal?: AbortSignal) =>
-        request<ApiListResponse<HeroSlide>>(ENDPOINTS.heroSlides, getMockHeroSlides, { signal }),
+  getHeroSlides: (options: RequestOptions) => get<ApiListResponse<HeroSlide>>(ENDPOINTS.heroSlides, undefined, options),
 
-    getProducts: (query: ProductsQuery, signal?: AbortSignal) =>
-        request<ApiListResponse<Product>>(ENDPOINTS.products, () => getMockProducts(query), {
-            params: query,
-            signal,
-        }),
+  getProducts: (query: ProductsQuery, options: RequestOptions) =>
+    get<ApiListResponse<Product>>(ENDPOINTS.products, query, options),
 
-    getProduct: (slug: string, currency: CurrencyCode, signal?: AbortSignal) =>
-        request<ApiItemResponse<ProductDetail>>(ENDPOINTS.product(slug), () => getMockProduct(slug, currency), {
-            params: { currency },
-            signal,
-        }),
+  getProduct: (slug: string, currency: CurrencyCode, options: RequestOptions) =>
+    get<ApiItemResponse<ProductDetail>>(ENDPOINTS.product(slug), { currency }, options),
 
-    /** Filters are sent as top-level parameters: `?brand=a&brand=b&price=100-500`. */
-    getCatalog: (query: CatalogQuery, page: number, signal?: AbortSignal) =>
-        request<ApiPagedResponse<Product>>(ENDPOINTS.catalog, () => getMockCatalog(query, page), {
-            params: {
-                ...query.filters,
-                category: query.category,
-                q: query.q,
-                sort: query.sort,
-                currency: query.currency,
-                pageSize: query.pageSize,
-                page,
-            },
-            signal,
-        }),
+  /** Filters are top-level parameters: `?brand=a&brand=b&price=100-500`. Null values are omitted by Axios. */
+  getCatalog: (query: CatalogQuery, page: number, options: RequestOptions) =>
+    get<ApiPagedResponse<Product>>(
+      ENDPOINTS.catalog,
+      {
+        ...query.filters,
+        category: query.category,
+        q: query.q,
+        sort: query.sort,
+        currency: query.currency,
+        pageSize: query.pageSize,
+        page,
+      },
+      options,
+    ),
 
-    getSuggestions: (term: string, currency: CurrencyCode, signal?: AbortSignal) =>
-        request<ApiItemResponse<SearchSuggestions>>(
-            ENDPOINTS.suggestions,
-            () => getMockSuggestions(term, currency),
-            { params: { q: term, currency }, signal },
-        ),
+  getSuggestions: (term: string, currency: CurrencyCode, options: RequestOptions) =>
+    get<ApiItemResponse<SearchSuggestions>>(ENDPOINTS.suggestions, { q: term, currency }, options),
 };

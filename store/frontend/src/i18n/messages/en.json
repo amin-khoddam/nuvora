@@ -367,7 +367,14 @@
       "priceDesc": "Price: high to low",
       "rating": "Top rated"
     },
-    "currency": { "USD": "USD — US Dollar", "EUR": "EUR — Euro", "GBP": "GBP — Pound Sterling" },
+    "currency": {
+      "USD": "USD — US Dollar",
+      "EUR": "EUR — Euro",
+      "GBP": "GBP — Pound Sterling",
+      "AED": "AED — UAE Dirham",
+      "TRY": "TRY — Turkish Lira",
+      "IRR": "IRR — Iranian Rial"
+    },
     "product": {
       "addToCart": "Add to cart",
       "addToWishlist": "Add to wishlist",
@@ -393,7 +400,9 @@
         "network": "Can't reach the server. Check your connection and try again.",
         "timeout": "The request took too long. Please try again.",
         "server": "Something went wrong on our side. Please try again.",
-        "generic": "Something went wrong. Please try again."
+        "generic": "Something went wrong. Please try again.",
+        "categoryNotFound": "This category doesn't exist or has been moved.",
+        "tooManyRequests": "Too many requests. Please wait a moment and try again."
       }
     },
     "footer": {
