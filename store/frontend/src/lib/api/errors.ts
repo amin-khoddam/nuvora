@@ -1,6 +1,13 @@
 import axios, { isAxiosError } from "axios";
 
-export type ApiErrorKind = "network" | "timeout" | "client" | "server" | "cancelled" | "unknown";
+export type ApiErrorKind =
+  | "network"
+  | "timeout"
+  | "client"
+  | "server"
+  | "cancelled"
+  | "invalidResponse"
+  | "unknown";
 
 /** Single error shape the UI deals with, whatever the transport threw. */
 export class ApiError extends Error {

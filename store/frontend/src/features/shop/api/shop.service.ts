@@ -1,18 +1,16 @@
+import type { z } from "zod";
 import type { AppLocale } from "@/i18n/routing";
 import { apiClient } from "@/lib/api/client";
-import type {
-  ApiItemResponse,
-  ApiListResponse,
-  ApiPagedResponse,
-  CatalogQuery,
-  Category,
-  CurrencyCode,
-  HeroSlide,
-  Product,
-  ProductDetail,
-  ProductsQuery,
-  SearchSuggestions,
-} from "../types";
+import { ApiError } from "@/lib/api/errors";
+import type { CatalogQuery, CurrencyCode, ProductsQuery } from "../types";
+import {
+  categoryListSchema,
+  heroSlideListSchema,
+  productDetailResponseSchema,
+  productListSchema,
+  productPageSchema,
+  suggestionsResponseSchema,
+} from "./schemas";
 
 const ENDPOINTS = {
   categories: "/shop/categories",
@@ -29,30 +27,45 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-async function get<T>(endpoint: string, params: object | undefined, { locale, signal }: RequestOptions): Promise<T> {
-  const { data } = await apiClient.get<T>(endpoint, {
+/**
+ * Every response is parsed against its schema. A body that does not match the
+ * contract becomes an `invalidResponse` error instead of reaching components
+ * as data they cannot render.
+ */
+async function get<S extends z.ZodType>(
+  endpoint: string,
+  params: object | undefined,
+  schema: S,
+  { locale, signal }: RequestOptions,
+): Promise<z.output<S>> {
+  const { data } = await apiClient.get<unknown>(endpoint, {
     params,
     signal,
     headers: locale ? { "Accept-Language": locale } : undefined,
   });
-  return data;
+
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) {
+    throw new ApiError("Unexpected response from the server", "invalidResponse", null, parsed.error.issues);
+  }
+  return parsed.data;
 }
 
 export const shopService = {
   getCategories: (currency: CurrencyCode, options: RequestOptions) =>
-    get<ApiListResponse<Category>>(ENDPOINTS.categories, { currency }, options),
+    get(ENDPOINTS.categories, { currency }, categoryListSchema, options),
 
-  getHeroSlides: (options: RequestOptions) => get<ApiListResponse<HeroSlide>>(ENDPOINTS.heroSlides, undefined, options),
+  getHeroSlides: (options: RequestOptions) => get(ENDPOINTS.heroSlides, undefined, heroSlideListSchema, options),
 
   getProducts: (query: ProductsQuery, options: RequestOptions) =>
-    get<ApiListResponse<Product>>(ENDPOINTS.products, query, options),
+    get(ENDPOINTS.products, query, productListSchema, options),
 
   getProduct: (slug: string, currency: CurrencyCode, options: RequestOptions) =>
-    get<ApiItemResponse<ProductDetail>>(ENDPOINTS.product(slug), { currency }, options),
+    get(ENDPOINTS.product(slug), { currency }, productDetailResponseSchema, options),
 
   /** Filters are top-level parameters: `?brand=a&brand=b&price=100-500`. Null values are omitted by Axios. */
   getCatalog: (query: CatalogQuery, page: number, options: RequestOptions) =>
-    get<ApiPagedResponse<Product>>(
+    get(
       ENDPOINTS.catalog,
       {
         ...query.filters,
@@ -63,9 +76,10 @@ export const shopService = {
         pageSize: query.pageSize,
         page,
       },
+      productPageSchema,
       options,
     ),
 
   getSuggestions: (term: string, currency: CurrencyCode, options: RequestOptions) =>
-    get<ApiItemResponse<SearchSuggestions>>(ENDPOINTS.suggestions, { q: term, currency }, options),
+    get(ENDPOINTS.suggestions, { q: term, currency }, suggestionsResponseSchema, options),
 };
