@@ -32,7 +32,6 @@ export function ProductCarousel({ products, showDiscountBadge = false, isStale =
                 key={products.map((product) => product.id).join("|")}
                 className={cn("shadow-bleed transition-opacity", isStale && "opacity-60")}
                 modules={[A11y]}
-                loop={isScrollable}
                 slidesPerView={1.2}
                 spaceBetween={16}
                 breakpoints={{
