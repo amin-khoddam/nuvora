@@ -35,6 +35,7 @@ import {
   SUPPORTED_CURRENCIES,
   type Locale,
 } from './shop.constants.js';
+import { Public } from '../auth/decorators.js';
 
 const SUGGESTIONS_LIMIT_PER_MINUTE = 60;
 
@@ -47,6 +48,7 @@ const SUGGESTIONS_LIMIT_PER_MINUTE = 60;
 })
 @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Validation failed.' })
 @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Rate limit exceeded.' })
+@Public()
 @Controller('shop')
 export class ShopController {
   constructor(

@@ -18,12 +18,21 @@ const DEFAULT_ENV: AppEnv = {
   PORT: 3001,
   DATABASE_URL: 'postgresql://test',
   CORS_ORIGINS: ['http://localhost:3000'],
+  APP_URL: 'http://localhost:3000',
   TRUST_PROXY: 0,
   THROTTLE_TTL_MS: 60_000,
   THROTTLE_LIMIT: 100,
   SWAGGER_ENABLED: false,
   EXCHANGE_RATE_API_URL: 'https://rates.test/latest/USD',
   EXCHANGE_RATE_REFRESH_HOURS: 1,
+  IP_HASH_SECRET: 'test-ip-hash-secret-test-ip-hash-secret',
+  SMTP_HOST: null,
+  SMTP_PORT: 587,
+  SMTP_SECURE: false,
+  SMTP_USER: null,
+  SMTP_PASSWORD: null,
+  MAIL_FROM: 'Nuvora <no-reply@localhost>',
+  PWNED_PASSWORDS_ENABLED: false,
 };
 
 export function fakeConfig(overrides: Partial<AppEnv> = {}): ConfigService<AppEnv, true> {

@@ -21,7 +21,7 @@ export function normalizeEmail(input: string): string | null {
 
   if (!domain || !domain.includes('.')) return null;
   if (local.length > MAX_LOCAL_LENGTH) return null;
-  if (/[\s<>()[\]\\,;:"]/.test(local) || /[\s<>()[\]\\,;:@"]/.test(domain)) return null;
+  if (/[\s<>()[\]\\,;:@"]/.test(local) || /[\s<>()[\]\\,;:@"]/.test(domain)) return null;
 
   const normalized = `${local}@${domain}`;
   return normalized.length <= MAX_EMAIL_LENGTH ? normalized : null;
