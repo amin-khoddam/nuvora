@@ -249,3 +249,116 @@ model ProductVariant {
 
   @@unique([productSellerId, colorKey])
 }
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum SecurityEventType {
+  REGISTERED
+  EMAIL_VERIFIED
+  VERIFICATION_SENT
+  LOGIN_SUCCEEDED
+  LOGIN_FAILED
+  LOGIN_LOCKED
+  LOGOUT
+  PASSWORD_CHANGED
+  PASSWORD_RESET_REQUESTED
+  PASSWORD_RESET_COMPLETED
+  SESSIONS_REVOKED
+  ACCOUNT_SUSPENDED
+}
+
+model User {
+  id                String    @id @default(cuid())
+  /// As typed by the user, for display and email greetings.
+  email             String
+  /// Canonical form used for uniqueness and lookups. See `normalizeEmail`.
+  emailNormalized   String    @unique
+  passwordHash      String
+  name              String?   @db.VarChar(100)
+  /// Set only by the server; never accepted from a client.
+  role              UserRole  @default(USER)
+  status            UserStatus @default(ACTIVE)
+  emailVerifiedAt   DateTime?
+  /// Sessions created before this moment are invalid.
+  passwordChangedAt DateTime  @default(now())
+  failedLoginCount  Int       @default(0)
+  lastFailedLoginAt DateTime?
+  /// Temporary, backoff-based. Never permanent.
+  lockedUntil       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  sessions                 Session[]
+  emailVerificationTokens  EmailVerificationToken[]
+  passwordResetTokens      PasswordResetToken[]
+  securityEvents           SecurityEvent[]
+
+  @@index([status])
+}
+
+/// Server-side session. The browser holds a random token; only its SHA-256 is stored here.
+model Session {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash     String    @unique @db.VarChar(64)
+  createdAt     DateTime  @default(now())
+  lastUsedAt    DateTime  @default(now())
+  /// Sliding expiry: extended on use, never beyond `expiresAt`.
+  idleExpiresAt DateTime
+  /// Absolute expiry: the session always ends here.
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  userAgent     String?   @db.VarChar(255)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique @db.VarChar(64)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique @db.VarChar(64)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+/// Append-only audit trail. Holds no secrets; the IP is stored as a keyed hash.
+model SecurityEvent {
+  id        String            @id @default(cuid())
+  userId    String?
+  user      User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type      SecurityEventType
+  ipHash    String?           @db.VarChar(64)
+  userAgent String?           @db.VarChar(255)
+  createdAt DateTime          @default(now())
+
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+}
