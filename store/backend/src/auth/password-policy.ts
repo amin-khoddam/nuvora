@@ -11,7 +11,10 @@ const COMMON_BASES = new Set([
     'chocolate', 'security', 'passphrase', 'mypassword', 'password', 'secret', 'pass',
 ]);
 
-const COMMON_EXACT = new Set(['1234567890', '0987654321', '1q2w3e4r5t', '1qaz2wsx3edc', '1qaz2wsx', '123456789a', '12345678910']);
+const COMMON_EXACT = new Set([
+  '1234567890', '0987654321', '1q2w3e4r5t', '1qaz2wsx3edc', '1qaz2wsx', '123456789a', '12345678910',
+  '12345678', '123456789', '87654321', '1q2w3e4r', 'abcd1234', '12341234',
+]);
 
 export function checkPasswordStrength(password: string, emailNormalized: string): PasswordIssueCode | null {
     if (password.length < PASSWORD_MIN_LENGTH) return 'TOO_SHORT';

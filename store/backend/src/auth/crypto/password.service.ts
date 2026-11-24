@@ -19,7 +19,7 @@ export const ARGON2_OPTIONS = {
   parallelism: 1,
 } satisfies HashOptions;
 
-export const PASSWORD_MIN_LENGTH = 10;
+export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
 @Injectable()

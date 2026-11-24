@@ -15,6 +15,7 @@ describe('checkPasswordStrength', () => {
     ['qwertyuiop', 'COMMON'],
     ['1234567890', 'COMMON'],
     ['Nuvora2026!', 'COMMON'],
+    ['12345678', 'COMMON'],
     ['my-amin.khoddam-pass', 'CONTAINS_EMAIL'],
   ])('rejects %j as %s', (password, expected) => {
     expect(checkPasswordStrength(password, EMAIL)).toBe(expected);

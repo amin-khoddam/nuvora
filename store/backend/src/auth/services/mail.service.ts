@@ -18,6 +18,7 @@ interface Recipient {
 /**
  * Every public method resolves and never rejects: a mail failure must neither
  * fail the request nor reveal (through an error) whether an address exists.
+ *
  * Links carry the token in the URL fragment, which browsers never send to
  * servers, proxies, analytics or in the Referer header.
  */
@@ -38,6 +39,7 @@ export class MailService {
     this.isProduction = config.get('NODE_ENV', { infer: true }) === 'production';
     this.from = config.get('MAIL_FROM', { infer: true });
     this.appUrl = config.get('APP_URL', { infer: true });
+
     this.transporter = host
       ? createTransport({
         host,
@@ -50,23 +52,45 @@ export class MailService {
       : null;
   }
 
-  sendVerification(to: string, locale: Locale, { name, token }: Recipient & { token: string }): Promise<void> {
-    return this.send(to, verifyEmailContent(locale, name, this.link(locale, 'verify-email', token)));
+  sendVerification(
+    to: string,
+    locale: Locale,
+    { name, token }: Recipient & { token: string },
+  ): Promise<void> {
+    return this.send(
+      to,
+      verifyEmailContent(locale, name, this.link(locale, 'auth/verify-email', token)),
+    );
   }
 
-  sendPasswordReset(to: string, locale: Locale, { name, token }: Recipient & { token: string }): Promise<void> {
-    return this.send(to, passwordResetContent(locale, name, this.link(locale, 'reset-password', token)));
+  sendPasswordReset(
+    to: string,
+    locale: Locale,
+    { name, token }: Recipient & { token: string },
+  ): Promise<void> {
+    return this.send(
+      to,
+      passwordResetContent(locale, name, this.link(locale, 'auth/reset-password', token)),
+    );
   }
 
   sendAlreadyRegistered(to: string, locale: Locale, { name }: Recipient): Promise<void> {
     return this.send(
       to,
-      alreadyRegisteredContent(locale, name, this.link(locale, 'login'), this.link(locale, 'forgot-password')),
+      alreadyRegisteredContent(
+        locale,
+        name,
+        this.link(locale, 'auth/login'),
+        this.link(locale, 'auth/forgot-password'),
+      ),
     );
   }
 
   sendPasswordChanged(to: string, locale: Locale, { name }: Recipient): Promise<void> {
-    return this.send(to, passwordChangedContent(locale, name, this.link(locale, 'forgot-password')));
+    return this.send(
+      to,
+      passwordChangedContent(locale, name, this.link(locale, 'auth/forgot-password')),
+    );
   }
 
   private link(locale: Locale, page: string, token?: string): string {
@@ -76,15 +100,24 @@ export class MailService {
   private async send(to: string, content: MailContent): Promise<void> {
     try {
       if (this.transporter) {
-        await this.transporter.sendMail({ from: this.from, to, subject: content.subject, text: content.text });
+        await this.transporter.sendMail({
+          from: this.from,
+          to,
+          subject: content.subject,
+          text: content.text,
+        });
       } else if (!this.isProduction) {
         // Development only: print the email so links can be opened without an SMTP server.
-        this.logger.log(`\n--- email to ${to} ---\nSubject: ${content.subject}\n\n${content.text}`);
+        this.logger.log(
+          `\n--- email to ${to} ---\nSubject: ${content.subject}\n\n${content.text}`,
+        );
       } else {
         this.logger.error('SMTP is not configured; email was not sent');
       }
     } catch (error) {
-      this.logger.error(`Email delivery failed: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.error(
+        `Email delivery failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 }

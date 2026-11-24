@@ -98,7 +98,7 @@ describe('Registration (e2e)', () => {
     ['malformed email', { email: 'not-an-email', password: STRONG }],
     ['email as an array', { email: [EMAIL], password: STRONG }],
     ['missing password', { email: EMAIL }],
-    ['short password', { email: EMAIL, password: 'Sh0rt!pw' }],
+    ['short password', { email: EMAIL, password: 'Sh0rt!p' }],
     ['password over 128 characters', { email: EMAIL, password: 'x'.repeat(129) }],
     ['non-string password', { email: EMAIL, password: 1234567890 }],
     ['name over 100 characters', { email: EMAIL, password: STRONG, name: 'n'.repeat(101) }],
