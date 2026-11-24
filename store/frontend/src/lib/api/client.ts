@@ -2,6 +2,10 @@ import axios from "axios";
 import { apiConfig } from "@/config/api";
 import { toApiError } from "./errors";
 
+/** The backend requires this header on every state-changing request (CSRF defence). */
+const CSRF_HEADER = "X-CSRF-Protection";
+const SAFE_METHODS = new Set(["get", "head", "options"]);
+
 export const apiClient = axios.create({
   baseURL: apiConfig.baseUrl,
   timeout: apiConfig.timeoutMs,
@@ -12,9 +16,12 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use(
   (config) => {
-    // Requests normally set the language explicitly (see shop.service); this is only a fallback.
+    // Requests normally set the language explicitly; this is only a fallback.
     if (typeof document !== "undefined" && !config.headers.has("Accept-Language")) {
       config.headers.set("Accept-Language", document.documentElement.lang);
+    }
+    if (!SAFE_METHODS.has((config.method ?? "get").toLowerCase())) {
+      config.headers.set(CSRF_HEADER, "1");
     }
     return config;
   },
