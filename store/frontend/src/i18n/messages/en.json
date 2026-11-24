@@ -335,7 +335,8 @@
       "menuTitle": "Menu",
       "menuDescription": "Browse the store, categories and settings.",
       "bottomNavigation": "Quick navigation",
-      "categoriesDescription": "Browse all product categories."
+      "categoriesDescription": "Browse all product categories.",
+      "signIn": "Sign in"
     },
     "search": {
       "label": "Search products",
@@ -478,5 +479,127 @@
       "end": "You've reached the end."
     },
     "carousel": { "previous": "Previous products", "next": "Next products" }
+  },
+  "auth": {
+    "fields": {
+      "email": "Email",
+      "name": "Name (optional)",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "passwordHint": "At least {min} characters. A long passphrase works best; no special characters required."
+    },
+    "validation": {
+      "required": "This field is required.",
+      "emailInvalid": "Enter a valid email address.",
+      "emailTooLong": "The email address is too long.",
+      "passwordTooShort": "The password must be at least 10 characters.",
+      "passwordTooLong": "The password must be at most 128 characters.",
+      "passwordsMismatch": "The passwords do not match.",
+      "passwordUnchanged": "Choose a password different from the current one.",
+      "nameTooLong": "The name must be at most 100 characters.",
+      "nameInvalid": "The name contains characters that are not allowed."
+    },
+    "errors": {
+      "invalidCredentials": "Invalid email or password. After several failed attempts, sign-in is paused for a while.",
+      "emailNotVerified": "Please confirm your email address before signing in.",
+      "accountSuspended": "This account has been suspended.",
+      "tokenInvalid": "This link is invalid.",
+      "tokenExpired": "This link has expired.",
+      "tokenUsed": "This link has already been used.",
+      "invalidCurrentPassword": "The current password is incorrect.",
+      "passwordUnchanged": "Choose a password different from the current one.",
+      "weakPassword": "This password does not meet the requirements.",
+      "validation": "Please check the information you entered.",
+      "tooManyRequests": "Too many attempts. Please wait a while and try again.",
+      "network": "Can't reach the server. Check your connection and try again.",
+      "timeout": "The request took too long. Please try again.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "passwordIssues": {
+      "TOO_SHORT": "The password is too short.",
+      "TOO_LONG": "The password is too long.",
+      "COMMON": "This password is too common. Choose something harder to guess.",
+      "CONTAINS_EMAIL": "The password must not contain your email address.",
+      "REPETITIVE": "The password is too repetitive.",
+      "BREACHED": "This password appeared in a known data breach. Choose a different one."
+    },
+    "resend": {
+      "button": "Send a new confirmation email",
+      "sending": "Sending…",
+      "sent": "If this address still needs confirmation, a new email is on its way."
+    },
+    "login": {
+      "metaTitle": "Sign in",
+      "title": "Sign in",
+      "description": "Welcome back. Sign in to your Nuvora account.",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "noAccount": "Don't have an account?",
+      "createAccount": "Create one"
+    },
+    "register": {
+      "metaTitle": "Create account",
+      "title": "Create your account",
+      "description": "Use your email address. We'll send a link to confirm it.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "successTitle": "Check your email",
+      "successDescription": "If {email} can be registered, we've sent a confirmation link to it. Open the link to finish creating your account."
+    },
+    "verify": {
+      "metaTitle": "Confirm email",
+      "title": "Confirm your email",
+      "description": "Confirm your email address to finish creating your account.",
+      "confirm": "Confirm email",
+      "confirming": "Confirming…",
+      "successTitle": "Email confirmed",
+      "successDescription": "Your email address is confirmed. You can sign in now.",
+      "signIn": "Go to sign in",
+      "failedTitle": "We couldn't confirm your email",
+      "missingDescription": "This link is incomplete. Open the link from your email again, or request a new one.",
+      "resendTitle": "Need a new link?"
+    },
+    "forgot": {
+      "metaTitle": "Forgot password",
+      "title": "Forgot your password?",
+      "description": "Enter your email address and we'll send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "sent": "If an account exists for this address, we've sent a password reset link. It stays valid for 30 minutes.",
+      "backToLogin": "Back to sign in"
+    },
+    "reset": {
+      "metaTitle": "Reset password",
+      "title": "Choose a new password",
+      "description": "For your security, every device will be signed out after the change.",
+      "submit": "Change password",
+      "successTitle": "Password changed",
+      "successDescription": "Your password was changed and all devices were signed out. Sign in with your new password.",
+      "signIn": "Go to sign in",
+      "missingTitle": "This link can't be used",
+      "missingDescription": "This link is incomplete. Request a new password reset link.",
+      "requestNew": "Request a new link"
+    },
+    "account": {
+      "metaTitle": "My account",
+      "title": "My account",
+      "profile": "Profile",
+      "logout": "Sign out",
+      "logoutAll": "Sign out of all devices",
+      "changePasswordTitle": "Change password",
+      "changePasswordDescription": "Changing your password signs out every other device.",
+      "changePasswordSubmit": "Change password",
+      "changePasswordDone": "Password changed. Other devices were signed out.",
+      "sessionsTitle": "Active sessions",
+      "sessionsDescription": "Devices currently signed in to your account.",
+      "thisDevice": "This device",
+      "lastActive": "Last active {date}",
+      "unknownDevice": "Unknown device",
+      "revoke": "Sign out"
+    }
   }
 }
