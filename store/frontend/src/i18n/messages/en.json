@@ -496,7 +496,7 @@
       "required": "This field is required.",
       "emailInvalid": "Enter a valid email address.",
       "emailTooLong": "The email address is too long.",
-      "passwordTooShort": "The password must be at least 10 characters.",
+      "passwordTooShort": "The password must be at least 8 characters.",
       "passwordTooLong": "The password must be at most 128 characters.",
       "passwordsMismatch": "The passwords do not match.",
       "passwordUnchanged": "Choose a password different from the current one.",

@@ -1,3 +1,4 @@
+
 import { describe, expect, it } from "vitest";
 import { safeRedirectPath } from "./redirect";
 
@@ -23,9 +24,9 @@ describe("safeRedirectPath", () => {
     ["an empty value", ""],
     ["an overlong value", `/${"a".repeat(600)}`],
     ["a path without a leading slash", "account"],
-    ["the sign-in page itself", "/login"],
-    ["another auth page", "/reset-password"],
-    ["an auth page behind a locale", "/fa/register"],
+    ["the sign-in page itself", "/auth/login"],
+    ["another auth page", "/auth/reset-password"],
+    ["an auth page behind a locale", "/fa/auth/register"],
   ])("falls back to / for %s", (_label, input) => {
     expect(safeRedirectPath(input)).toBe("/");
   });

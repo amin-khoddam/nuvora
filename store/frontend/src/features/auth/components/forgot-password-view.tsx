@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { useForgotPassword } from "../hooks/use-auth-mutations";
 import { AuthCard } from "./auth-card";
 import { EmailRequestForm } from "./email-request-form";
+import { authRoutes } from "../routes";
 
 export function ForgotPasswordView() {
   const t = useTranslations("auth");
@@ -15,7 +16,7 @@ export function ForgotPasswordView() {
       title={t("forgot.title")}
       description={t("forgot.description")}
       footer={
-        <Link href="/login" className="font-medium text-brand hover:underline">
+        <Link href={authRoutes.login} className="font-medium text-brand hover:underline">
           {t("forgot.backToLogin")}
         </Link>
       }

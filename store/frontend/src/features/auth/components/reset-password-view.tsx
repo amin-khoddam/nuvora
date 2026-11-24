@@ -13,6 +13,7 @@ import { getAuthErrorPath, isTokenError } from "../lib/auth-errors";
 import { AuthCard } from "./auth-card";
 import { PasswordField } from "./form-fields";
 import { FormMessage, SubmitButton, useFieldError } from "./form-feedback";
+import { authRoutes } from "../routes";
 
 export function ResetPasswordView() {
   const t = useTranslations("auth");
@@ -40,7 +41,7 @@ export function ResetPasswordView() {
     return (
       <AuthCard title={t("reset.successTitle")} description={t("reset.successDescription")}>
         <Button asChild size="xl" className="rounded-full">
-          <Link href="/login">{t("reset.signIn")}</Link>
+          <Link href={authRoutes.login}>{t("reset.signIn")}</Link>
         </Button>
       </AuthCard>
     );
@@ -53,7 +54,7 @@ export function ResetPasswordView() {
           {reset.isError ? t(getAuthErrorPath(reset.error)) : t("reset.missingDescription")}
         </FormMessage>
         <Button asChild size="xl" className="rounded-full">
-          <Link href="/forgot-password">{t("reset.requestNew")}</Link>
+          <Link href={authRoutes.forgotPassword}>{t("reset.requestNew")}</Link>
         </Button>
       </AuthCard>
     );

@@ -12,6 +12,7 @@ import { AuthCard } from "./auth-card";
 import { PasswordField, TextField } from "./form-fields";
 import { FormMessage, SubmitButton, useFieldError } from "./form-feedback";
 import { ResendVerificationButton } from "./resend-verification-button";
+import { authRoutes } from "../routes";
 
 /**
  * After a successful sign-in the session query is updated and the surrounding
@@ -37,7 +38,7 @@ export function LoginView() {
       footer={
         <>
           {t("login.noAccount")}{" "}
-          <Link href="/register" className="font-medium text-brand hover:underline">
+          <Link href={authRoutes.register} className="font-medium text-brand hover:underline">
             {t("login.createAccount")}
           </Link>
         </>
@@ -70,7 +71,7 @@ export function LoginView() {
           {...register("password")}
         />
 
-        <Link href="/forgot-password" className="-mt-2 self-start text-sm text-brand hover:underline">
+        <Link href={authRoutes.forgotPassword} className="-mt-2 self-start text-sm text-brand hover:underline">
           {t("login.forgot")}
         </Link>
 

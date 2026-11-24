@@ -11,6 +11,7 @@ import { AuthCard } from "./auth-card";
 import { PasswordField, TextField } from "./form-fields";
 import { FormMessage, SubmitButton, useFieldError } from "./form-feedback";
 import { ResendVerificationButton } from "./resend-verification-button";
+import { authRoutes } from "../routes";
 
 export function RegisterView() {
   const t = useTranslations("auth");
@@ -33,7 +34,7 @@ export function RegisterView() {
         title={t("register.successTitle")}
         description={t("register.successDescription", { email })}
         footer={
-          <Link href="/login" className="font-medium text-brand hover:underline">
+          <Link href={authRoutes.login} className="font-medium text-brand hover:underline">
             {t("register.signIn")}
           </Link>
         }
@@ -50,7 +51,7 @@ export function RegisterView() {
       footer={
         <>
           {t("register.haveAccount")}{" "}
-          <Link href="/login" className="font-medium text-brand hover:underline">
+          <Link href={authRoutes.login} className="font-medium text-brand hover:underline">
             {t("register.signIn")}
           </Link>
         </>

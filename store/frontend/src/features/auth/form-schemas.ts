@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const PASSWORD_MIN_LENGTH = 10;
+export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
 /** Zod messages are translation keys under `auth.validation`; the UI translates them. */

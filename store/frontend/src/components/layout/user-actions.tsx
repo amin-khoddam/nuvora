@@ -7,6 +7,7 @@ import { useSession } from "@/features/auth/hooks/use-session";
 import { selectCartCount, useShopStore } from "@/features/shop/store/shop-store";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { authRoutes } from "@/features/auth/routes";
 
 interface UserActionProps {
   className?: string;
@@ -19,7 +20,7 @@ export function AccountLink({ className }: UserActionProps) {
 
   return (
     <Button asChild variant="ghost" size="icon-lg" className={cn("relative size-10 rounded-full", className)}>
-      <Link href={user ? "/account" : "/login"} aria-label={user ? t("account") : t("signIn")}>
+      <Link href={user ? authRoutes.account : authRoutes.login} aria-label={user ? t("account") : t("signIn")}>
         <User />
         {user ? <span aria-hidden className="absolute end-2 top-2 size-2 rounded-full bg-success" /> : null}
       </Link>

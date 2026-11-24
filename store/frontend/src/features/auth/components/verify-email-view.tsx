@@ -10,6 +10,7 @@ import { getAuthErrorPath, isTokenError } from "../lib/auth-errors";
 import { AuthCard } from "./auth-card";
 import { EmailRequestForm } from "./email-request-form";
 import { FormMessage } from "./form-feedback";
+import { authRoutes } from "../routes";
 
 /**
  * The link carries the token in the URL fragment. Verification happens on an
@@ -34,7 +35,7 @@ export function VerifyEmailView() {
     return (
       <AuthCard title={t("verify.successTitle")} description={t("verify.successDescription")}>
         <Button asChild size="xl" className="rounded-full">
-          <Link href="/login">{t("verify.signIn")}</Link>
+          <Link href={authRoutes.login}>{t("verify.signIn")}</Link>
         </Button>
       </AuthCard>
     );
@@ -46,7 +47,7 @@ export function VerifyEmailView() {
       <AuthCard
         title={t("verify.failedTitle")}
         footer={
-          <Link href="/login" className="font-medium text-brand hover:underline">
+          <Link href={authRoutes.login} className="font-medium text-brand hover:underline">
             {t("verify.signIn")}
           </Link>
         }
