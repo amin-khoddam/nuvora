@@ -6,7 +6,9 @@ export interface ValidationIssue {
   messages: string[];
 }
 
-function toIssues(error: z.ZodError): ValidationIssue[] {
+export type ZodIssues = z.ZodError['issues'];
+
+function toIssues(issues: ZodIssues): ValidationIssue[] {
   const byField = new Map<string, string[]>();
   const add = (field: string, message: string): void => {
     const list = byField.get(field);
@@ -14,7 +16,7 @@ function toIssues(error: z.ZodError): ValidationIssue[] {
     else byField.set(field, [message]);
   };
 
-  for (const issue of error.issues) {
+  for (const issue of issues) {
     const parent = issue.path.map(String).join('.');
     if (issue.code === 'unrecognized_keys') {
       // Unknown properties are rejected (mass-assignment protection), one issue per property.
@@ -24,6 +26,15 @@ function toIssues(error: z.ZodError): ValidationIssue[] {
     }
   }
   return [...byField].map(([field, messages]) => ({ field, messages }));
+}
+
+/** The single 400 shape for every validation failure. */
+export function validationException(issues: ZodIssues): BadRequestException {
+  return new BadRequestException({
+    code: 'VALIDATION_ERROR',
+    message: 'Validation failed',
+    details: toIssues(issues),
+  });
 }
 
 /**
@@ -37,12 +48,7 @@ export class ZodValidationPipe<S extends z.ZodType> implements PipeTransform<unk
   transform(value: unknown): z.output<S> {
     const result = this.schema.safeParse(value);
     if (result.success) return result.data;
-
-    throw new BadRequestException({
-      code: 'VALIDATION_ERROR',
-      message: 'Validation failed',
-      details: toIssues(result.error),
-    });
+    throw validationException(result.error.issues);
   }
 }
 
