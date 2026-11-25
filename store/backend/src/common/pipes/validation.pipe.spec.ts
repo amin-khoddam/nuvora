@@ -1,13 +1,17 @@
-import { BadRequestException, type Type } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { CurrencyQueryDto, ProductSlugParamDto, ProductsQueryDto, SuggestionsQueryDto } from '../../shop/dto/query.dto.js';
-import { createValidationPipe } from './validation.pipe.js';
+import { adminUsersQuerySchema, loginSchema, registerSchema } from '../../auth/dto/auth.dto.js';
+import {
+  currencyQuerySchema,
+  productSlugParamSchema,
+  productsQuerySchema,
+  suggestionsQuerySchema,
+} from '../../shop/dto/query.dto.js';
+import { ZodValidationPipe } from './validation.pipe.js';
 
-const pipe = createValidationPipe();
-
-async function failureOf(value: unknown, metatype: Type<unknown>, type: 'query' | 'param' = 'query') {
+function failureOf(pipe: ZodValidationPipe<never>, value: unknown) {
   try {
-    await pipe.transform(value, { type, metatype });
+    pipe.transform(value);
   } catch (error) {
     if (error instanceof BadRequestException) return error.getResponse();
     throw error;
@@ -15,9 +19,11 @@ async function failureOf(value: unknown, metatype: Type<unknown>, type: 'query' 
   throw new Error('Expected validation to fail');
 }
 
-describe('global validation pipe', () => {
-  it('applies DTO defaults', async () => {
-    expect(await pipe.transform({ collection: 'featured' }, { type: 'query', metatype: ProductsQueryDto })).toMatchObject({
+const products = new ZodValidationPipe(productsQuerySchema);
+
+describe('ZodValidationPipe', () => {
+  it('applies defaults', () => {
+    expect(products.transform({ collection: 'featured' })).toEqual({
       collection: 'featured',
       currency: 'USD',
       sort: 'featured',
@@ -25,16 +31,18 @@ describe('global validation pipe', () => {
     });
   });
 
-  it('coerces numeric query strings', async () => {
-    const result = await pipe.transform({ collection: 'new-arrivals', limit: '5' }, { type: 'query', metatype: ProductsQueryDto });
-    expect(result).toMatchObject({ limit: 5 });
+  it('parses numeric query strings and nothing else', () => {
+    expect(products.transform({ collection: 'new-arrivals', limit: '5' }).limit).toBe(5);
+    for (const limit of ['abc', '5.5', '1e3', '-1', '0', '30', ['5']]) {
+      expect(() => products.transform({ collection: 'featured', limit })).toThrow(BadRequestException);
+    }
   });
 
-  it('returns structured validation errors', async () => {
-    expect(await failureOf({ collection: 'featured', limit: '30' }, ProductsQueryDto)).toMatchObject({
+  it('returns structured errors', () => {
+    expect(failureOf(products as never, { collection: 'featured', limit: '30' })).toMatchObject({
       code: 'VALIDATION_ERROR',
       message: 'Validation failed',
-      details: expect.arrayContaining([expect.objectContaining({ field: 'limit' })]),
+      details: [expect.objectContaining({ field: 'limit' })],
     });
   });
 
@@ -42,42 +50,65 @@ describe('global validation pipe', () => {
     [{ collection: 'nope' }, 'collection'],
     [{ collection: 'featured', currency: 'XYZ' }, 'currency'],
     [{ collection: 'featured', sort: 'cheapest' }, 'sort'],
-    [{ collection: 'featured', limit: 'abc' }, 'limit'],
-    [{ collection: 'featured', limit: '0' }, 'limit'],
-  ])('rejects invalid products query %j', async (query, field) => {
-    expect(await failureOf(query, ProductsQueryDto)).toMatchObject({
+  ])('rejects %j', (query, field) => {
+    expect(failureOf(products as never, query)).toMatchObject({
       details: expect.arrayContaining([expect.objectContaining({ field })]),
     });
   });
 
-  it('rejects unknown properties (mass-assignment protection)', async () => {
-    expect(await failureOf({ collection: 'featured', isAdmin: 'true' }, ProductsQueryDto)).toMatchObject({
-      details: expect.arrayContaining([expect.objectContaining({ field: 'isAdmin' })]),
+  it('rejects unknown properties (mass-assignment protection)', () => {
+    expect(failureOf(products as never, { collection: 'featured', isAdmin: 'true' })).toMatchObject({
+      details: [{ field: 'isAdmin', messages: ['property should not exist'] }],
     });
   });
 
-  it('accepts every supported currency', async () => {
+  it('accepts every supported currency', () => {
+    const pipe = new ZodValidationPipe(currencyQuerySchema);
     for (const currency of ['USD', 'EUR', 'GBP', 'AED', 'TRY', 'IRR']) {
-      await expect(pipe.transform({ currency }, { type: 'query', metatype: CurrencyQueryDto })).resolves.toMatchObject({ currency });
+      expect(pipe.transform({ currency })).toEqual({ currency });
     }
   });
 
-  it('trims and validates the suggestion term', async () => {
-    expect(await pipe.transform({ q: '  so ' }, { type: 'query', metatype: SuggestionsQueryDto })).toMatchObject({ q: 'so' });
+  it('trims and validates the suggestion term', () => {
+    const pipe = new ZodValidationPipe(suggestionsQuerySchema);
 
-    await failureOf({ q: ' a ' }, SuggestionsQueryDto);
-    await failureOf({ q: '   ' }, SuggestionsQueryDto);
-    await failureOf({ q: 'x'.repeat(65) }, SuggestionsQueryDto);
-    await failureOf({}, SuggestionsQueryDto);
+    expect(pipe.transform({ q: '  so ' }).q).toBe('so');
+    for (const value of [{ q: ' a ' }, { q: '   ' }, { q: 'x'.repeat(65) }, {}, { q: ['so'] }]) {
+      expect(() => pipe.transform(value)).toThrow(BadRequestException);
+    }
   });
 
-  it('validates product slugs', async () => {
-    await expect(
-      pipe.transform({ slug: 'airpods-pro-2nd-gen' }, { type: 'param', metatype: ProductSlugParamDto }),
-    ).resolves.toMatchObject({ slug: 'airpods-pro-2nd-gen' });
+  it('validates product slugs', () => {
+    const pipe = new ZodValidationPipe(productSlugParamSchema);
 
+    expect(pipe.transform({ slug: 'airpods-pro-2nd-gen' })).toEqual({ slug: 'airpods-pro-2nd-gen' });
     for (const slug of ['Bad Slug', 'UPPER', '-lead', 'trail-', 'a--b', "x'; DROP TABLE", 'a'.repeat(201)]) {
-      await failureOf({ slug }, ProductSlugParamDto, 'param');
+      expect(() => pipe.transform({ slug })).toThrow(BadRequestException);
     }
+  });
+
+  it('keeps passwords untouched and rejects non-string input', () => {
+    const pipe = new ZodValidationPipe(registerSchema);
+
+    expect(pipe.transform({ email: ' A@Example.com ', password: '  spaced password  ' })).toEqual({
+      email: 'A@Example.com',
+      password: '  spaced password  ',
+    });
+    expect(() => pipe.transform({ email: 'a@example.com', password: { $ne: '' } })).toThrow(BadRequestException);
+    expect(() => pipe.transform({ email: ['a@example.com'], password: 'long enough pw' })).toThrow(BadRequestException);
+  });
+
+  it('refuses privileged fields on login and registration', () => {
+    expect(() => new ZodValidationPipe(loginSchema).transform({ email: 'a@b.co', password: 'x', role: 'ADMIN' })).toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('bounds admin paging', () => {
+    const pipe = new ZodValidationPipe(adminUsersQuerySchema);
+
+    expect(pipe.transform({})).toEqual({ page: 1, pageSize: 20 });
+    expect(() => pipe.transform({ page: '0' })).toThrow(BadRequestException);
+    expect(() => pipe.transform({ pageSize: '101' })).toThrow(BadRequestException);
   });
 });

@@ -2,7 +2,6 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createValidationPipe } from '../src/common/pipes/validation.pipe.js';
 import type { ErrorResponseBody } from '../src/common/filters/all-exceptions.filter.js';
 import { CoreModule } from '../src/core/core.module.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
@@ -32,7 +31,6 @@ async function createApp(): Promise<{ app: INestApplication; prisma: PrismaMock 
   // Mirrors main.ts (prefix and validation); the exception filter and throttler come from CoreModule.
   const app = moduleRef.createNestApplication({ logger: false });
   app.setGlobalPrefix('api');
-  app.useGlobalPipes(createValidationPipe());
   await app.init();
 
   return { app, prisma };

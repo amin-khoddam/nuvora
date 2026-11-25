@@ -3,7 +3,6 @@ import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { CSRF_HEADER } from './auth/auth.constants.js';
-import { createValidationPipe } from './common/pipes/validation.pipe.js';
 import type { AppEnv } from './config/env.config.js';
 
 const MAX_BODY_SIZE = '16kb';
@@ -35,6 +34,5 @@ export function configureApp(app: NestExpressApplication, env: Pick<AppEnv, 'COR
   });
 
   app.setGlobalPrefix('api');
-  app.useGlobalPipes(createValidationPipe());
   app.enableShutdownHooks();
 }

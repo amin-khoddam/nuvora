@@ -1,117 +1,59 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
-import { IsEmail, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
-import { USER_STATUSES, type UserStatus } from '../auth.constants.js';
+import { z } from 'zod';
+import { queryInt } from '../../common/zod-helpers.js';
+import { USER_STATUSES } from '../auth.constants.js';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../crypto/password.service.js';
 
-const trim = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
+const email = z.string().trim().max(254).pipe(z.email());
 
 /** Passwords are never trimmed or altered. */
-const PASSWORD_DOC = { minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH, format: 'password' } as const;
+const newPassword = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH);
+const existingPassword = z.string().min(1).max(PASSWORD_MAX_LENGTH);
 
-export class RegisterDto {
-  @ApiProperty({ example: 'user@example.com' })
-  @Transform(trim)
-  @IsEmail()
-  @MaxLength(254)
-  email!: string;
+/** 43 URL-safe characters: a 256-bit token from an emailed link. */
+const token = z.string().length(43).regex(/^[A-Za-z0-9_-]+$/);
 
-  @ApiProperty(PASSWORD_DOC)
-  @IsString()
-  @MinLength(PASSWORD_MIN_LENGTH)
-  @MaxLength(PASSWORD_MAX_LENGTH)
-  password!: string;
+export const registerSchema = z.strictObject({
+  email,
+  password: newPassword,
+  name: z
+    .string()
+    .trim()
+    .max(100)
+    .regex(/^[^\p{C}]*$/u, 'name must not contain control characters')
+    .optional(),
+});
+export type RegisterDto = z.output<typeof registerSchema>;
 
-  @ApiPropertyOptional({ maxLength: 100, example: 'Amin' })
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @MaxLength(100)
-  @Matches(/^[^\p{C}]*$/u, { message: 'name must not contain control characters' })
-  name?: string;
-}
+export const loginSchema = z.strictObject({
+  // Lenient on purpose: a malformed address is simply "wrong credentials".
+  email: z.string().trim().max(254),
+  password: existingPassword,
+});
+export type LoginDto = z.output<typeof loginSchema>;
 
-export class LoginDto {
-  @ApiProperty({ example: 'user@example.com' })
-  @Transform(trim)
-  @IsString()
-  @MaxLength(254)
-  email!: string;
+export const emailSchema = z.strictObject({ email });
+export type EmailDto = z.output<typeof emailSchema>;
 
-  @ApiProperty({ format: 'password' })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(PASSWORD_MAX_LENGTH)
-  password!: string;
-}
+export const tokenSchema = z.strictObject({ token });
+export type TokenDto = z.output<typeof tokenSchema>;
 
-export class EmailDto {
-  @ApiProperty({ example: 'user@example.com' })
-  @Transform(trim)
-  @IsEmail()
-  @MaxLength(254)
-  email!: string;
-}
+export const resetPasswordSchema = z.strictObject({ token, password: newPassword });
+export type ResetPasswordDto = z.output<typeof resetPasswordSchema>;
 
-export class TokenDto {
-  @ApiProperty({ description: '43-character token from the emailed link (URL fragment).' })
-  @IsString()
-  @Length(43, 43)
-  @Matches(/^[A-Za-z0-9_-]+$/)
-  token!: string;
-}
+export const changePasswordSchema = z.strictObject({
+  currentPassword: existingPassword,
+  newPassword,
+});
+export type ChangePasswordDto = z.output<typeof changePasswordSchema>;
 
-export class ResetPasswordDto extends TokenDto {
-  @ApiProperty(PASSWORD_DOC)
-  @IsString()
-  @MinLength(PASSWORD_MIN_LENGTH)
-  @MaxLength(PASSWORD_MAX_LENGTH)
-  password!: string;
-}
+export const idParamSchema = z.strictObject({ id: z.string().regex(/^[a-z0-9]{20,32}$/) });
+export type IdParamDto = z.output<typeof idParamSchema>;
 
-export class ChangePasswordDto {
-  @ApiProperty({ format: 'password' })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(PASSWORD_MAX_LENGTH)
-  currentPassword!: string;
+export const setUserStatusSchema = z.strictObject({ status: z.enum(USER_STATUSES) });
+export type SetUserStatusDto = z.output<typeof setUserStatusSchema>;
 
-  @ApiProperty(PASSWORD_DOC)
-  @IsString()
-  @MinLength(PASSWORD_MIN_LENGTH)
-  @MaxLength(PASSWORD_MAX_LENGTH)
-  newPassword!: string;
-}
-
-const ID_PATTERN = /^[a-z0-9]{20,32}$/;
-
-export class IdParamDto {
-  @ApiProperty({ example: 'cm1abcdefghijklmnopqrstuv' })
-  @IsString()
-  @Matches(ID_PATTERN)
-  id!: string;
-}
-
-export class SetUserStatusDto {
-  @ApiProperty({ enum: [...USER_STATUSES] })
-  @IsIn(USER_STATUSES)
-  status!: UserStatus;
-}
-
-export class AdminUsersQueryDto {
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(10_000)
-  page: number = 1;
-
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  pageSize: number = 20;
-}
+export const adminUsersQuerySchema = z.strictObject({
+  page: queryInt(1, 10_000, 1),
+  pageSize: queryInt(1, 100, 20),
+});
+export type AdminUsersQueryDto = z.output<typeof adminUsersQuerySchema>;
