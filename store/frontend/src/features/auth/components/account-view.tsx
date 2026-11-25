@@ -8,8 +8,8 @@ import { useLogout, useLogoutAll } from "../hooks/use-auth-mutations";
 import { useSession } from "../hooks/use-session";
 import { getAuthErrorPath } from "../lib/auth-errors";
 import { ChangePasswordForm } from "./change-password-form";
-import { FormMessage } from "./form-feedback";
 import { SessionsList } from "./sessions-list";
+import { FormMessage } from "./form-feedback";
 
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
@@ -34,8 +34,8 @@ export function AccountView() {
 
   if (!user) return null;
 
-  // A full page load drops every cached and in-memory value of the signed-out user.
-  const goHome = () => window.location.assign(`/${locale}`);
+  // Deliberate full page load: drops every cached and in-memory value of the signed-out user.
+  const goHome = () => window.location.assign(`${window.location.origin}/${locale}`);
   const error = logout.error ?? logoutAll.error;
 
   return (
