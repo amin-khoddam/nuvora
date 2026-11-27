@@ -13,7 +13,10 @@ function noStore(_request: Request, response: Response, next: NextFunction): voi
 }
 
 /** Everything `main.ts` and the e2e tests must share, so tests run against the real setup. */
-export function configureApp(app: NestExpressApplication, env: Pick<AppEnv, 'CORS_ORIGINS' | 'TRUST_PROXY'>): void {
+export function configureApp(
+  app: NestExpressApplication,
+  env: Pick<AppEnv, 'CORS_ORIGINS' | 'TRUST_PROXY'>,
+): void {
   // Behind a reverse proxy (including the Next.js rewrite) the client IP comes from X-Forwarded-For.
   if (env.TRUST_PROXY > 0) app.set('trust proxy', env.TRUST_PROXY);
 
@@ -23,12 +26,14 @@ export function configureApp(app: NestExpressApplication, env: Pick<AppEnv, 'COR
 
   app.use('/api/auth', noStore);
   app.use('/api/admin', noStore);
+  app.use('/api/shop/cart', noStore);
+  app.use('/api/shop/wishlist', noStore);
 
   app.enableCors({
     // Explicit origins only: a wildcard is not allowed together with credentials.
     origin: env.CORS_ORIGINS,
     credentials: true,
-    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Accept', 'Accept-Language', 'Content-Type', CSRF_HEADER],
     maxAge: 86_400,
   });

@@ -178,6 +178,14 @@ export class ProductCardDto {
 
   @ApiProperty({ example: '2026-02-10T00:00:00.000Z' })
   createdAt!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'cm1variantxxxxxxxxxxxxxx',
+    description: 'The color variant behind `price` (cheapest in stock). Add this to the cart from a card.',
+  })
+  defaultVariantId!: string | null;
 }
 
 export class ProductListResponseDto {
@@ -207,6 +215,9 @@ export class ProductSpecDto {
 export class ProductColorDto {
   @ApiProperty({ example: 'jet-black', description: 'Stable identifier, unique within a seller.' })
   id!: string;
+
+  @ApiProperty({ example: 'cm1variantxxxxxxxxxxxxxx', description: 'Cart line identifier (seller + color).' })
+  variantId!: string;
 
   @ApiProperty({ example: 'Jet Black' })
   name!: string;

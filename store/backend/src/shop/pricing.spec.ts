@@ -1,5 +1,6 @@
+
 import { describe, expect, it } from 'vitest';
-import { computeProductPricing } from './pricing.js';
+import { computeProductPricing, pickCheapestVariant } from './pricing.js';
 
 const variant = (priceUsd: number, stock: number, compareAtPriceUsd: number | null = null) => ({
   priceUsd,
@@ -50,5 +51,19 @@ describe('computeProductPricing', () => {
       compareAtPriceUsd: null,
       discountPercent: null,
     });
+  });
+});
+
+describe('pickCheapestVariant', () => {
+  const v = (id: string, priceUsd: number, stock: number) => ({ id, priceUsd, stock });
+
+  it('prefers the cheapest in-stock variant and falls back to all when sold out', () => {
+    expect(pickCheapestVariant([v('a', 5, 0), v('b', 9, 2), v('c', 7, 1)])?.id).toBe('c');
+    expect(pickCheapestVariant([v('a', 9, 0), v('b', 5, 0)])?.id).toBe('b');
+    expect(pickCheapestVariant([])).toBeNull();
+  });
+
+  it('keeps the first of equally priced variants', () => {
+    expect(pickCheapestVariant([v('first', 5, 1), v('second', 5, 1)])?.id).toBe('first');
   });
 });

@@ -6,6 +6,7 @@ import { CoreModule } from './core/core.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ShopModule } from './shop/shop.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CartModule } from './cart/cart.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -16,6 +17,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ShopModule,
     ShopModule,
     AuthModule,
+    CartModule,
     // Distributed tracing, auto-correlated logs, request/job metrics, error
     // telemetry, alarms, and more — out of the box.
     // Sign up at https://observe.nestjs.com,

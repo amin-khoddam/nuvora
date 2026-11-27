@@ -9,5 +9,6 @@ import { ProductsService } from './services/products.service.js';
 @Module({
   controllers: [ShopController],
   providers: [CurrencyService, CategoriesService, HeroSlidesService, ProductsService, CatalogService],
+  exports: [CurrencyService],
 })
 export class ShopModule {}

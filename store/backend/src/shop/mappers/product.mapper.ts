@@ -1,6 +1,7 @@
 import type { Prisma } from '../../generated/prisma/client.js';
 import { localize } from '../locale.js';
 import type { ProductCardDto, ProductDetailDto } from '../dto/response.dto.js';
+import { pickCheapestVariant } from '../pricing.js';
 import { convertUsd, type CurrencyRate } from '../services/currency.util.js';
 import type { Locale } from '../shop.constants.js';
 
@@ -17,6 +18,13 @@ export const PRODUCT_CARD_SELECT = {
   reviewCount: true,
   categoryId: true,
   createdAt: true,
+  /** Only to pick `defaultVariantId`; ordered so the pick is deterministic. */
+  sellers: {
+    orderBy: { sortOrder: 'asc' },
+    select: {
+      variants: { orderBy: { sortOrder: 'asc' }, select: { id: true, priceUsd: true, stock: true } },
+    },
+  },
 } satisfies Prisma.ProductSelect;
 
 export type ProductCardRow = Prisma.ProductGetPayload<{ select: typeof PRODUCT_CARD_SELECT }>;
@@ -39,6 +47,7 @@ export const PRODUCT_DETAIL_SELECT = {
       variants: {
         orderBy: { sortOrder: 'asc' },
         select: {
+          id: true,
           colorKey: true,
           colorNameEn: true,
           colorNameFa: true,
@@ -58,6 +67,14 @@ function convertNullable(usd: { toNumber(): number } | null, rate: CurrencyRate)
   return usd === null ? null : convertUsd(usd.toNumber(), rate);
 }
 
+/** What the card's "add to cart" button adds: the variant its price comes from. */
+function defaultVariantId(row: ProductCardRow): string | null {
+  const variants = row.sellers.flatMap((seller) =>
+    seller.variants.map((variant) => ({ id: variant.id, priceUsd: variant.priceUsd.toNumber(), stock: variant.stock })),
+  );
+  return pickCheapestVariant(variants)?.id ?? null;
+}
+
 export function toProductCard(row: ProductCardRow, locale: Locale, rate: CurrencyRate): ProductCardDto {
   return {
     id: row.id,
@@ -72,6 +89,7 @@ export function toProductCard(row: ProductCardRow, locale: Locale, rate: Currenc
     reviewCount: row.reviewCount,
     categoryId: row.categoryId,
     createdAt: row.createdAt.toISOString(),
+    defaultVariantId: defaultVariantId(row),
   };
 }
 
@@ -98,6 +116,7 @@ export function toProductDetail(row: ProductDetailRow, locale: Locale, rate: Cur
             rating: offer.seller.rating === null ? null : offer.seller.rating.toNumber(),
             colors: offer.variants.map((variant) => ({
               id: variant.colorKey,
+              variantId: variant.id,
               name: localize(locale, variant.colorNameEn, variant.colorNameFa),
               hex: variant.hex,
               price: convertUsd(variant.priceUsd.toNumber(), rate),
