@@ -11,7 +11,8 @@ import { buildProducts, type ProductSeed } from './seed-data/products.js';
 /**
  * Migrations and seeding use the direct (non-pooled) connection when available.
  */
-const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
+const connectionString =
+  process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 
 if (!connectionString) {
   throw new Error('DIRECT_URL or DATABASE_URL must be set');
@@ -293,10 +294,11 @@ async function seedProduct(
         ),
       });
 
-      // Variants are removed with their seller offer (cascade).
-      await tx.productSeller.deleteMany({
-        where: { productId },
-      });
+      // Offers and variants are upserted, so their ids (and therefore
+      // carts that reference them) survive a re-seed.
+      // Rows no longer in the seed are removed.
+
+      const keptSellerIds: string[] = [];
 
       for (const [sortOrder, offer] of product.offers.entries()) {
         const sellerId = sellerIds.get(offer.sellerSlug);
@@ -307,28 +309,74 @@ async function seedProduct(
           );
         }
 
-        await tx.productSeller.create({
-          data: {
-            productId,
-            sellerId,
-            sortOrder,
-            variants: {
-              create: offer.variants.map(
-                (variant, variantOrder) => ({
-                  colorKey: variant.key,
-                  colorNameEn: variant.nameEn,
-                  colorNameFa: variant.nameFa,
-                  hex: variant.hex,
-                  priceUsd: variant.priceUsd,
-                  compareAtPriceUsd: variant.compareAtPriceUsd,
-                  stock: variant.stock,
-                  sortOrder: variantOrder,
-                }),
-              ),
+        keptSellerIds.push(sellerId);
+
+        const { id: productSellerId } =
+          await tx.productSeller.upsert({
+            where: {
+              productId_sellerId: {
+                productId,
+                sellerId,
+              },
+            },
+            create: {
+              productId,
+              sellerId,
+              sortOrder,
+            },
+            update: {
+              sortOrder,
+            },
+            select: {
+              id: true,
+            },
+          });
+
+        for (const [variantOrder, variant] of offer.variants.entries()) {
+          const variantData = {
+            colorNameEn: variant.nameEn,
+            colorNameFa: variant.nameFa,
+            hex: variant.hex,
+            priceUsd: variant.priceUsd,
+            compareAtPriceUsd: variant.compareAtPriceUsd,
+            stock: variant.stock,
+            sortOrder: variantOrder,
+          };
+
+          await tx.productVariant.upsert({
+            where: {
+              productSellerId_colorKey: {
+                productSellerId,
+                colorKey: variant.key,
+              },
+            },
+            create: {
+              productSellerId,
+              colorKey: variant.key,
+              ...variantData,
+            },
+            update: variantData,
+          });
+        }
+
+        await tx.productVariant.deleteMany({
+          where: {
+            productSellerId,
+            colorKey: {
+              notIn: offer.variants.map((variant) => variant.key),
             },
           },
         });
       }
+
+      await tx.productSeller.deleteMany({
+        where: {
+          productId,
+          sellerId: {
+            notIn: keptSellerIds,
+          },
+        },
+      });
     },
     TX_OPTIONS,
   );
