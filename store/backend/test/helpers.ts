@@ -73,6 +73,7 @@ export function productRow(overrides: Partial<ProductCardRow> = {}): ProductCard
     reviewCount: 12_000,
     categoryId: 'earbuds',
     createdAt: new Date('2026-02-10T00:00:00.000Z'),
+    sellers: [{ variants: [{ id: 'cvariantaaaaaaaaaaaaaaaaa', priceUsd: dec(249), stock: 24 }] }],
     ...overrides,
   };
 }
@@ -92,6 +93,7 @@ export function detailRow(overrides: Partial<ProductDetailRow> = {}): ProductDet
         variants: [
           {
             colorKey: 'white',
+            id: 'cvariantaaaaaaaaaaaaaaaaa',
             colorNameEn: 'White',
             colorNameFa: 'سفید',
             hex: '#f5f5f7',

@@ -1,4 +1,5 @@
-import type { INestApplication } from '@nestjs/common';
+
+import type { INestApplication, Provider, Type } from '@nestjs/common';
 import { Controller, Get, Post } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -36,6 +37,11 @@ class ProtectedController {
   write(): { ok: true } {
     return { ok: true };
   }
+}
+
+export interface HarnessExtras {
+  controllers?: Type<unknown>[];
+  providers?: Provider[];
 }
 
 export interface SentToken {
@@ -89,7 +95,7 @@ export class MailRecorder {
   }
 }
 
-type Method = 'get' | 'post' | 'patch' | 'delete';
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 export interface CallOptions {
   body?: object;
@@ -109,19 +115,21 @@ export interface Harness {
   raw: () => ReturnType<typeof request>;
   get: (path: string, options?: CallOptions) => request.Test;
   post: (path: string, options?: CallOptions) => request.Test;
+  put: (path: string, options?: CallOptions) => request.Test;
   patch: (path: string, options?: CallOptions) => request.Test;
   del: (path: string, options?: CallOptions) => request.Test;
   userByEmail: (email: string) => Row;
   close: () => Promise<void>;
 }
 
-export async function createAuthHarness(): Promise<Harness> {
+export async function createAuthHarness(extras: HarnessExtras = {}): Promise<Harness> {
   const db = new FakePrisma();
   const mail = new MailRecorder();
 
   const moduleRef = await Test.createTestingModule({
     imports: [CoreModule, PrismaModule, AuthModule],
-    controllers: [ProtectedController],
+    controllers: [ProtectedController, ...(extras.controllers ?? [])],
+    providers: extras.providers ?? [],
   })
     .overrideProvider(PrismaService)
     .useValue(db)
@@ -153,6 +161,7 @@ export async function createAuthHarness(): Promise<Harness> {
     raw: () => request(app.getHttpServer()),
     get: (path, options) => call('get', path, options),
     post: (path, options) => call('post', path, options),
+    put: (path, options) => call('put', path, options),
     patch: (path, options) => call('patch', path, options),
     del: (path, options) => call('delete', path, options),
     userByEmail: (email) => {
