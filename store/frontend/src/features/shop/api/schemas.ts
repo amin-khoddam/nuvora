@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 import {
   CURRENCIES,
@@ -24,7 +25,10 @@ const listOf = <T extends z.ZodType>(item: T) =>
 
 /* ------------------------------- Categories ------------------------------- */
 
-const filterOptionSchema = z.object({ value: z.string(), label: z.string() });
+const filterOptionSchema = z.object({
+  value: z.string(),
+  label: z.string(),
+});
 
 const filterSchema = z.discriminatedUnion("type", [
   z.object({
@@ -63,7 +67,9 @@ const categorySchema: z.ZodType<Category> = z.lazy(() =>
   }),
 );
 
-export const categoryListSchema = listOf(categorySchema) satisfies z.ZodType<ApiListResponse<Category>>;
+export const categoryListSchema = listOf(categorySchema) satisfies z.ZodType<
+  ApiListResponse<Category>
+>;
 
 /* ------------------------------- Hero slides ------------------------------ */
 
@@ -78,11 +84,13 @@ const heroSlideSchema = z.object({
   imageAlt: z.string(),
 });
 
-export const heroSlideListSchema = listOf(heroSlideSchema) satisfies z.ZodType<ApiListResponse<HeroSlide>>;
+export const heroSlideListSchema = listOf(heroSlideSchema) satisfies z.ZodType<
+  ApiListResponse<HeroSlide>
+>;
 
 /* -------------------------------- Products -------------------------------- */
 
-const productSchema = z.object({
+export const productSchema = z.object({
   id: z.string(),
   slug: z.string(),
   name: z.string(),
@@ -95,9 +103,12 @@ const productSchema = z.object({
   reviewCount: z.number(),
   categoryId: z.string(),
   createdAt: z.string(),
+  defaultVariantId: z.string().nullable(),
 });
 
-export const productListSchema = listOf(productSchema) satisfies z.ZodType<ApiListResponse<Product>>;
+export const productListSchema = listOf(productSchema) satisfies z.ZodType<
+  ApiListResponse<Product>
+>;
 
 export const productPageSchema = z.object({
   data: z.array(productSchema),
@@ -122,6 +133,7 @@ const productDetailSchema = productSchema.extend({
       colors: z.array(
         z.object({
           id: z.string(),
+          variantId: z.string(),
           name: z.string(),
           hex: z.string(),
           price: z.number(),
@@ -133,9 +145,9 @@ const productDetailSchema = productSchema.extend({
   ),
 });
 
-export const productDetailResponseSchema = z.object({ data: productDetailSchema }) satisfies z.ZodType<
-  ApiItemResponse<ProductDetail>
->;
+export const productDetailResponseSchema = z.object({
+  data: productDetailSchema,
+}) satisfies z.ZodType<ApiItemResponse<ProductDetail>>;
 
 /* -------------------------------- Suggestions ------------------------------ */
 

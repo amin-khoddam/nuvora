@@ -95,6 +95,8 @@ export interface Product {
     categoryId: string;
     /** ISO 8601 */
     createdAt: string;
+    /** The color variant behind `price` (cheapest in stock). A card's "add to cart" adds this one. */
+    defaultVariantId: string | null;
 }
 
 export type StockStatus = "inStock" | "lowStock" | "outOfStock";
@@ -107,6 +109,8 @@ export interface ProductSpec {
 /** Price and stock live on the color, in the product's currency. */
 export interface ProductColor {
     id: string;
+    /** Cart line identifier (seller + color). */
+    variantId: string;
     name: string;
     /** CSS color, e.g. `#1c1c1e`. */
     hex: string;

@@ -5,6 +5,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { ThemeProvider } from "next-themes";
 import { handleUnauthorized } from "@/features/auth/lib/session-expiry";
 import { ShopStoreHydrator } from "@/features/shop/components/shop-store-hydrator";
+import { GuestListsMerge } from "@/features/cart/components/guest-lists-merge";
 
 /**
  * Application-wide providers. Theming and the query cache live here because
@@ -30,7 +31,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       storageKey="amin-khoddam.theme"
     >
       <QueryClientProvider client={queryClient}>
-        <ShopStoreHydrator />
+        <ShopStoreHydrator /><GuestListsMerge />
         {children}
       </QueryClientProvider>
     </ThemeProvider>
