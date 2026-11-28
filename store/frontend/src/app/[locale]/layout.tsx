@@ -13,6 +13,7 @@ import { env } from "@/config/env";
 import { siteConfig } from "@/config/site";
 import { getDirection, routing, type AppLocale } from "@/i18n/routing";
 import "../globals.css";
+import { GuestListsMerge } from "@/features/cart/components/guest-lists-merge";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
@@ -99,6 +100,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       <body className="flex min-h-dvh flex-col overflow-x-clip pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
       <AppProviders>
         <NextIntlClientProvider>
+          <GuestListsMerge />
           <div className="ambient-backdrop" aria-hidden />
           <div className="ambient-grid" aria-hidden />
           <div className="ambient-noise" aria-hidden />
