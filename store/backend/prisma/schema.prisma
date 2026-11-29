@@ -255,6 +255,7 @@ enum UserRole {
 enum UserStatus {
   ACTIVE
   SUSPENDED
+  DELETED
 }
 
 enum SecurityEventType {
@@ -271,6 +272,10 @@ enum SecurityEventType {
   SESSIONS_REVOKED
   ACCOUNT_SUSPENDED
   REGISTRATION_DUPLICATE
+  PROFILE_UPDATED
+  ADDRESS_CREATED
+  ADDRESS_UPDATED
+  ADDRESS_DELETED
 }
 
 model User {
@@ -279,6 +284,14 @@ model User {
   emailNormalized   String     @unique
   passwordHash      String
   name              String?    @db.VarChar(100)
+  firstName         String?    @db.VarChar(100)
+  lastName          String?    @db.VarChar(100)
+  /// ISO 3166-1 alpha-2, e.g. "IR".
+  nationality       String?    @db.VarChar(2)
+  /// A calendar date without time zone.
+  birthDate         DateTime?  @db.Date
+  /// E.164. Not verified and not unique: contact information only.
+  phone             String?    @db.VarChar(20)
   role              UserRole   @default(USER)
   status            UserStatus @default(ACTIVE)
   emailVerifiedAt   DateTime?
@@ -295,6 +308,7 @@ model User {
   securityEvents          SecurityEvent[]
   cartItems               CartItem[]
   wishlistItems           WishlistItem[]
+  addresses               Address[]
 
   @@index([status])
 }
@@ -382,4 +396,28 @@ model WishlistItem {
   @@id([userId, productId])
   @@index([userId, createdAt(sort: Desc)])
   @@index([productId])
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "Home", "Work" or free text.
+  label      String   @db.VarChar(50)
+  firstName  String   @db.VarChar(100)
+  lastName   String   @db.VarChar(100)
+  phone      String   @db.VarChar(20)
+  /// ISO 3166-1 alpha-2.
+  country    String   @db.VarChar(2)
+  region     String   @db.VarChar(100)
+  city       String   @db.VarChar(100)
+  street     String   @db.VarChar(300)
+  postalCode String?  @db.VarChar(20)
+  plate      String?  @db.VarChar(20)
+  unit       String?  @db.VarChar(20)
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, createdAt(sort: Desc)])
 }
