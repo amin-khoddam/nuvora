@@ -5,7 +5,7 @@ import { CategoriesSheet } from "@/features/shop/components/categories-sheet";
 import { CurrencyMenu } from "@/features/shop/components/currency-menu";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
-import { AccountLink, CartLink } from "./user-actions";
+import { AccountLink, CartLink, WishlistLink } from "./user-actions";
 
 /**
  * Fixed bar for mobile and tablet. Height (4rem) is mirrored by the bottom
@@ -24,7 +24,10 @@ export function BottomNav() {
                     <AccountLink />
                 </li>
                 <li>
-                    <CartLink />
+                  <CartLink />
+                </li>
+                <li>
+                  <WishlistLink />
                 </li>
                 <li>
                     <CurrencyMenu compact />

@@ -329,6 +329,7 @@
       "contact": "Contact",
       "account": "Account",
       "cart": "Cart",
+      "wishlist": "Wishlist",
       "mainNavigation": "Main navigation",
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
@@ -600,6 +601,52 @@
       "lastActive": "Last active {date}",
       "unknownDevice": "Unknown device",
       "revoke": "Sign out"
+    }
+  },
+  "cart": {
+    "metaTitle": "Cart",
+    "title": "Shopping cart",
+    "empty": {
+      "title": "Your cart is empty",
+      "description": "Browse the store and add something you like.",
+      "cta": "Continue shopping"
+    },
+    "line": {
+      "seller": "Sold by {name}",
+      "remove": "Remove",
+      "excluded": "This item is not included in the total."
+    },
+    "status": {
+      "limited": "Only {stock} in stock. Only {stock} will be counted.",
+      "outOfStock": "Out of stock. Not included in the total.",
+      "unavailable": "No longer available. Not included in the total."
+    },
+    "summary": {
+      "title": "Order summary",
+      "items": "{count, plural, one {{formatted} item} other {{formatted} items}}",
+      "note": "Shipping and taxes are calculated at checkout.",
+      "checkout": "Checkout",
+      "checkoutSoon": "Checkout is not available yet.",
+      "continue": "Continue shopping"
+    },
+    "errors": {
+      "outOfStock": "This option is out of stock.",
+      "cartFull": "Your cart is full. Remove something to add more.",
+      "wishlistFull": "Your wishlist is full. Remove something to add more.",
+      "notFound": "This product is no longer available.",
+      "tooManyRequests": "Too many requests. Please wait a moment.",
+      "network": "Can't reach the server. Check your connection.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "wishlist": {
+    "metaTitle": "Wishlist",
+    "title": "Wishlist",
+    "count": "{count, plural, one {{formatted} product} other {{formatted} products}}",
+    "empty": {
+      "title": "Your wishlist is empty",
+      "description": "Tap the heart on a product to save it here.",
+      "cta": "Browse products"
     }
   }
 }

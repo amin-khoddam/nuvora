@@ -1,100 +1,61 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Heart, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { Heart, LoaderCircle, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { QuantityStepper } from "@/features/cart/components/quantity-stepper";
+import { MAX_CART_QUANTITY } from "@/features/cart/constants";
+import { useCartLine } from "@/features/cart/hooks/use-cart";
+import { useWishlistItem } from "@/features/cart/hooks/use-wishlist";
 import { cn } from "@/lib/utils";
-import { MAX_CART_QUANTITY, useShopStore } from "../store/shop-store";
-
-const stepperButtonClassName = "size-10 rounded-full";
 
 interface ProductActionsProps {
-    productId: string;
-    /** One cart line per seller/color/size combination. */
-    cartKey: string;
-    /** Stock of the selected combination. */
-    stock: number;
+  productId: string;
+  /** The selected seller + color; null when the product has no option to buy. */
+  variantId: string | null;
+  /** Stock of the selected color. */
+  stock: number;
 }
 
-export function ProductActions({ productId, cartKey, stock }: ProductActionsProps) {
-    const t = useTranslations("shop");
-    const quantity = useShopStore((state) => state.cart[cartKey] ?? 0);
-    const isWishlisted = useShopStore((state) => state.wishlist[productId] === true);
-    const toggleWishlist = useShopStore((state) => state.toggleWishlist);
-    const addToCart = useShopStore((state) => state.addToCart);
-    const setCartQuantity = useShopStore((state) => state.setCartQuantity);
+export function ProductActions({ productId, variantId, stock }: ProductActionsProps) {
+  const t = useTranslations("shop");
+  const cartLine = useCartLine(variantId);
+  const wishlist = useWishlistItem(productId);
 
-    const maxQuantity = Math.min(MAX_CART_QUANTITY, stock);
-    const isOutOfStock = maxQuantity <= 0;
-    const isInCart = quantity > 0;
+  const maxQuantity = Math.min(MAX_CART_QUANTITY, stock);
+  const isOutOfStock = variantId === null || maxQuantity <= 0;
+  const isInCart = cartLine.quantity > 0;
 
-    return (
-        <div className="flex flex-wrap items-center gap-3">
-            {isInCart ? (
-                <div
-                    role="group"
-                    aria-label={t("detail.quantity")}
-                    className="flex min-w-44 items-center justify-between rounded-full border border-border/70 p-px"
-                >
-                    {quantity === 1 ? (
-                        <Button
-                            variant="ghost"
-                            size="icon-lg"
-                            className={cn(stepperButtonClassName, "text-destructive hover:text-destructive")}
-                            aria-label={t("detail.removeFromCart")}
-                            onClick={() => setCartQuantity(cartKey, 0)}
-                        >
-                            <Trash2 />
-                        </Button>
-                    ) : (
-                        <Button
-                            variant="ghost"
-                            size="icon-lg"
-                            className={stepperButtonClassName}
-                            aria-label={t("detail.decrease")}
-                            onClick={() => setCartQuantity(cartKey, quantity - 1)}
-                        >
-                            <Minus />
-                        </Button>
-                    )}
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {isInCart ? (
+        <QuantityStepper quantity={cartLine.quantity} max={maxQuantity} onChange={cartLine.setQuantity} className="min-w-44" />
+      ) : (
+        <Button
+          size="xl"
+          className="min-w-44 flex-1 rounded-full sm:flex-none"
+          disabled={isOutOfStock || !cartLine.isReady}
+          onClick={() => cartLine.setQuantity(1)}
+        >
+          {cartLine.isPending ? (
+            <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden />
+          ) : (
+            <ShoppingCart data-icon="inline-start" aria-hidden />
+          )}
+          {t("product.addToCart")}
+        </Button>
+      )}
 
-                    <output aria-live="polite" className="tabular-amount w-8 text-center text-sm font-medium">
-                        {quantity}
-                    </output>
-
-                    <Button
-                        variant="ghost"
-                        size="icon-lg"
-                        className={stepperButtonClassName}
-                        aria-label={t("detail.increase")}
-                        disabled={quantity >= maxQuantity}
-                        onClick={() => setCartQuantity(cartKey, quantity + 1)}
-                    >
-                        <Plus />
-                    </Button>
-                </div>
-            ) : (
-                <Button
-                    size="xl"
-                    className="min-w-44 flex-1 rounded-full sm:flex-none"
-                    disabled={isOutOfStock}
-                    onClick={() => addToCart(cartKey)}
-                >
-                    <ShoppingCart data-icon="inline-start" aria-hidden />
-                    {t("product.addToCart")}
-                </Button>
-            )}
-
-            <Button
-                variant="outline"
-                size="icon-lg"
-                className="size-11 rounded-full"
-                aria-pressed={isWishlisted}
-                aria-label={isWishlisted ? t("product.removeFromWishlist") : t("product.addToWishlist")}
-                onClick={() => toggleWishlist(productId)}
-            >
-                <Heart className={cn(isWishlisted && "fill-destructive text-destructive")} />
-            </Button>
-        </div>
-    );
+      <Button
+        variant="outline"
+        size="icon-lg"
+        className="size-11 rounded-full"
+        aria-pressed={wishlist.isWishlisted}
+        aria-label={wishlist.isWishlisted ? t("product.removeFromWishlist") : t("product.addToWishlist")}
+        onClick={wishlist.toggle}
+      >
+        <Heart className={cn(wishlist.isWishlisted && "fill-destructive text-destructive")} />
+      </Button>
+    </div>
+  );
 }
