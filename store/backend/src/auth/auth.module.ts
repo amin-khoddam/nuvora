@@ -1,11 +1,16 @@
+
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+
 import { AdminUsersController } from './admin-users.controller.js';
 import { AuthController } from './auth.controller.js';
+
 import { PasswordService } from './crypto/password.service.js';
+
 import { AuthGuard } from './guards/auth.guard.js';
 import { CsrfGuard } from './guards/csrf.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
+
 import { AdminUsersService } from './services/admin-users.service.js';
 import { AuthCleanupService } from './services/auth-cleanup.service.js';
 import { AuthService } from './services/auth.service.js';
@@ -21,6 +26,7 @@ import { VerificationService } from './services/verification.service.js';
 
 @Module({
   controllers: [AuthController, AdminUsersController],
+
   providers: [
     PasswordService,
     PwnedPasswordsService,
@@ -35,10 +41,13 @@ import { VerificationService } from './services/verification.service.js';
     AuthService,
     AdminUsersService,
     AuthCleanupService,
-    // Order matters: CSRF first, then "is there a valid session", then "does the role allow it".
+
+    // Order matters: CSRF first, then authentication, then role authorization.
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
+
+  exports: [SecurityEventsService],
 })
 export class AuthModule {}

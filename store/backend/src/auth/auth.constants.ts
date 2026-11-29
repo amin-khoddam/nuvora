@@ -4,6 +4,10 @@ export type UserRole = (typeof USER_ROLES)[number];
 export const USER_STATUSES = ['ACTIVE', 'SUSPENDED'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
+/** Every status a stored user can have. `DELETED` is set only by the account-deletion flow, never by an admin. */
+export const ALL_USER_STATUSES = [...USER_STATUSES, 'DELETED'] as const;
+export type StoredUserStatus = (typeof ALL_USER_STATUSES)[number];
+
 export type SecurityEventType =
   | 'REGISTERED'
   | 'EMAIL_VERIFIED'
@@ -17,7 +21,11 @@ export type SecurityEventType =
   | 'PASSWORD_RESET_COMPLETED'
   | 'SESSIONS_REVOKED'
   | 'ACCOUNT_SUSPENDED'
-  | 'REGISTRATION_DUPLICATE';
+  | 'REGISTRATION_DUPLICATE'
+  | 'PROFILE_UPDATED'
+  | 'ADDRESS_CREATED'
+  | 'ADDRESS_UPDATED'
+  | 'ADDRESS_DELETED';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

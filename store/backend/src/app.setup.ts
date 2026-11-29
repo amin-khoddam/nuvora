@@ -28,6 +28,7 @@ export function configureApp(
   app.use('/api/admin', noStore);
   app.use('/api/shop/cart', noStore);
   app.use('/api/shop/wishlist', noStore);
+  app.use('/api/account', noStore);
 
   app.enableCors({
     // Explicit origins only: a wildcard is not allowed together with credentials.
