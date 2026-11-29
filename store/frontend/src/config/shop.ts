@@ -11,6 +11,8 @@ export const shopRoutes = {
     },
     collection: (collection: ProductCollection) => `/shop?collection=${collection}`,
     product: (slug: string) => `/products/${encodeURIComponent(slug)}`,
+    cart: "/cart",
+    wishlist: "/wishlist",
 } as const;
 
 export const promoBanner = {

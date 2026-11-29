@@ -1,11 +1,17 @@
+
 import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { WishlistView } from "../api/schemas";
 import { wishlistService } from "../api/cart.service";
 import { wishlistKeys } from "../query-keys";
 import { useGuestStore } from "../store/guest-store";
-import { guestWishlistOptions, serverWishlistOptions, wishlistIdsOptions } from "./list-queries";
+import {
+  guestWishlistOptions,
+  serverWishlistOptions,
+  wishlistIdsOptions,
+} from "./list-queries";
 import { useListsContext } from "./use-lists-context";
+import { useListErrorNotifier } from "./use-list-error-notifier";
 
 interface ToggleInput {
   productId: string;
@@ -20,7 +26,9 @@ interface Snapshot {
 function useWishlistActions() {
   const context = useListsContext();
   const queryClient = useQueryClient();
-  const isLastQueued = () => queryClient.isMutating({ mutationKey: wishlistKeys.mutations }) <= 1;
+  const notify = useListErrorNotifier();
+  const isLastQueued = () =>
+    queryClient.isMutating({ mutationKey: wishlistKeys.mutations }) <= 1;
 
   const mutation = useMutation<void, Error, ToggleInput, Snapshot>({
     mutationKey: wishlistKeys.mutations,
@@ -31,9 +39,12 @@ function useWishlistActions() {
         : wishlistService.remove(productId, { locale: context.locale }),
     onMutate: async ({ productId, wanted }) => {
       await queryClient.cancelQueries({ queryKey: wishlistKeys.all });
+
       const snapshot: Snapshot = {
         ids: queryClient.getQueryData<string[]>(wishlistKeys.ids),
-        lists: queryClient.getQueriesData<WishlistView>({ queryKey: wishlistKeys.lists }),
+        lists: queryClient.getQueriesData<WishlistView>({
+          queryKey: wishlistKeys.lists,
+        }),
       };
 
       queryClient.setQueryData<string[]>(wishlistKeys.ids, (ids) => {
@@ -41,24 +52,41 @@ function useWishlistActions() {
         const rest = ids.filter((id) => id !== productId);
         return wanted ? [productId, ...rest] : rest;
       });
+
       if (!wanted) {
-        queryClient.setQueriesData<WishlistView>({ queryKey: wishlistKeys.lists }, (view) =>
-          view
-            ? { ...view, data: view.data.filter((product) => product.id !== productId), meta: { ...view.meta, total: Math.max(view.meta.total - 1, 0) } }
-            : view,
+        queryClient.setQueriesData<WishlistView>(
+          { queryKey: wishlistKeys.lists },
+          (view) =>
+            view
+              ? {
+                ...view,
+                data: view.data.filter((product) => product.id !== productId),
+                meta: {
+                  ...view.meta,
+                  total: Math.max(view.meta.total - 1, 0),
+                },
+              }
+              : view,
         );
       }
+
       return snapshot;
     },
-    onError: (_error, _input, snapshot) => {
+    onError: (error, _input, snapshot) => {
+      notify(error);
+
       if (snapshot) {
         queryClient.setQueryData(wishlistKeys.ids, snapshot.ids);
-        for (const [queryKey, data] of snapshot.lists) queryClient.setQueryData(queryKey, data);
+        for (const [queryKey, data] of snapshot.lists) {
+          queryClient.setQueryData(queryKey, data);
+        }
       }
     },
     onSettled: () => {
       // Last queued change: make the cache match the server (also fills a list after an add).
-      if (isLastQueued()) void queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
+      if (isLastQueued()) {
+        void queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
+      }
     },
   });
 
@@ -74,11 +102,27 @@ function useWishlistActions() {
   };
 }
 
+/** Header badge. Guests count locally, so it is instant and needs no request. */
+export function useWishlistCount(): number {
+  const context = useListsContext();
+  const guestCount = useGuestStore((state) => state.wishlist.length);
+
+  const { data } = useQuery({
+    ...wishlistIdsOptions(context.locale, context.isUser && context.hydrated),
+    select: (ids) => ids.length,
+  });
+
+  return context.isUser ? (data ?? 0) : guestCount;
+}
+
 /** The heart on one product card or the product page. */
 export function useWishlistItem(productId: string) {
   const context = useListsContext();
   const actions = useWishlistActions();
-  const guestWanted = useGuestStore((state) => state.wishlist.includes(productId));
+  const guestWanted = useGuestStore((state) =>
+    state.wishlist.includes(productId),
+  );
+
   const { data: serverWanted } = useQuery({
     ...wishlistIdsOptions(context.locale, context.isUser && context.hydrated),
     select: (ids) => ids.includes(productId),
@@ -113,8 +157,8 @@ export function useWishlistView() {
   }, [missing]);
 
   const products = useMemo(() => {
+    if (!context.isResolved) return undefined;
     if (context.isUser) return server.data?.data;
-    if (!context.hydrated) return undefined;
     if (guestIds.length === 0) return [];
     if (!guest.data) return undefined;
 
@@ -123,7 +167,7 @@ export function useWishlistView() {
       const product = byId.get(id);
       return product ? [product] : [];
     });
-  }, [context.isUser, context.hydrated, server.data, guest.data, guestIds]);
+  }, [context.isResolved, context.isUser, server.data, guest.data, guestIds]);
 
   const active = context.isUser ? server : guest;
   return {

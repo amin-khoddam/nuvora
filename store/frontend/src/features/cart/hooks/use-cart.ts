@@ -7,11 +7,7 @@ import { cartKeys } from "../query-keys";
 import { selectGuestItemCount, useGuestStore } from "../store/guest-store";
 import { guestCartOptions, serverCartOptions } from "./list-queries";
 import { useListsContext } from "./use-lists-context";
-
-interface SetQuantityInput {
-  variantId: string;
-  quantity: number;
-}
+import { useListErrorNotifier } from "./use-list-error-notifier";
 
 /** Header badge. Guests count locally, so it is instant and needs no request. */
 export function useCartBadgeCount(): number {
@@ -25,6 +21,11 @@ export function useCartBadgeCount(): number {
   return context.isUser ? (data ?? 0) : guestCount;
 }
 
+interface SetQuantityInput {
+  variantId: string;
+  quantity: number;
+}
+
 /**
  * Changes a quantity (0 removes the line). A signed-in user's change is
  * applied to the cache at once and sent to the server; the server's answer
@@ -36,6 +37,7 @@ export function useCartBadgeCount(): number {
 export function useCartActions() {
   const context = useListsContext();
   const queryClient = useQueryClient();
+  const notify = useListErrorNotifier();
   const key = cartKeys.server(context.currency, context.locale);
   const isLastQueued = () => queryClient.isMutating({ mutationKey: cartKeys.mutations }) <= 1;
 
@@ -53,7 +55,9 @@ export function useCartActions() {
       const previous = queryClient.getQueryData<CartView>(key);
 
       if (previous) {
-        const quantities = Object.fromEntries(previous.data.lines.map((line) => [line.variantId, line.quantity]));
+        const quantities = Object.fromEntries(
+          previous.data.lines.map((line) => [line.variantId, line.quantity]),
+        );
         if (quantity <= 0) delete quantities[variantId];
         else quantities[variantId] = quantity;
         queryClient.setQueryData(key, withQuantities(previous, quantities));
@@ -63,7 +67,8 @@ export function useCartActions() {
     onSuccess: (response) => {
       if (isLastQueued()) queryClient.setQueryData(key, response);
     },
-    onError: (_error, _input, state) => {
+    onError: (error, _input, state) => {
+      notify(error);
       if (state?.previous) queryClient.setQueryData(key, state.previous);
       if (isLastQueued()) void queryClient.invalidateQueries({ queryKey: cartKeys.all });
     },
@@ -86,11 +91,15 @@ export function useCartActions() {
 export function useCartLine(variantId: string | null) {
   const context = useListsContext();
   const actions = useCartActions();
-  const guestQuantity = useGuestStore((state) => (variantId ? (state.cart[variantId] ?? 0) : 0));
+  const guestQuantity = useGuestStore((state) =>
+    variantId ? (state.cart[variantId] ?? 0) : 0,
+  );
   const { data: serverQuantity, isSuccess } = useQuery({
     ...serverCartOptions(context.currency, context.locale, context.isUser && context.hydrated),
     select: (response) =>
-      variantId ? (response.data.lines.find((line) => line.variantId === variantId)?.quantity ?? 0) : 0,
+      variantId
+        ? (response.data.lines.find((line) => line.variantId === variantId)?.quantity ?? 0)
+        : 0,
   });
 
   return {
@@ -125,11 +134,11 @@ export function useCartView() {
   }, [missing]);
 
   const view = useMemo((): CartView | undefined => {
+    if (!context.isResolved) return undefined;
     if (context.isUser) return server.data;
-    if (!context.hydrated) return undefined;
     if (variantIds.length === 0) return emptyCartView(context.currency);
     return guest.data ? withQuantities(guest.data, guestCart) : undefined;
-  }, [context.isUser, context.hydrated, context.currency, server.data, guest.data, guestCart, variantIds.length]);
+  }, [context.isResolved, context.isUser, context.currency, server.data, guest.data, guestCart, variantIds.length]);
 
   const active = context.isUser ? server : guest;
   return {
