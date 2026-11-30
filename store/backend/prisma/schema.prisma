@@ -276,6 +276,9 @@ enum SecurityEventType {
   ADDRESS_CREATED
   ADDRESS_UPDATED
   ADDRESS_DELETED
+  EMAIL_CHANGE_REQUESTED
+  EMAIL_CHANGED
+  ACCOUNT_DELETED
 }
 
 model User {
@@ -301,6 +304,8 @@ model User {
   lockedUntil       DateTime?
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
+  deletedAt         DateTime?
+  emailChangeTokens EmailChangeToken[]
 
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
@@ -327,6 +332,12 @@ model Session {
   expiresAt     DateTime
   revokedAt     DateTime?
   userAgent     String?   @db.VarChar(255)
+    browser    String? @db.VarChar(50)
+    os         String? @db.VarChar(50)
+    /// desktop | mobile | tablet | other
+    deviceType String? @db.VarChar(20)
+    /// Masked for display (e.g. "192.168.*.*"); the full address is never stored.
+    ipMasked   String? @db.VarChar(64)
 
   @@index([userId, revokedAt])
   @@index([expiresAt])
@@ -420,4 +431,20 @@ model Address {
   updatedAt  DateTime @updatedAt
 
   @@index([userId, createdAt(sort: Desc)])
+}
+
+/// A pending email change. The link goes to the NEW address; only a hash of the token is stored.
+model EmailChangeToken {
+  id                 String    @id @default(cuid())
+  userId             String
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  newEmail           String
+  newEmailNormalized String
+  tokenHash          String    @unique @db.VarChar(64)
+  expiresAt          DateTime
+  consumedAt         DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
