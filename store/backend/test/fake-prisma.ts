@@ -1,3 +1,4 @@
+
 import { Prisma } from '../src/generated/prisma/client.js';
 
 export type Row = Record<string, unknown>;
@@ -62,7 +63,8 @@ function projectRow(row: Row, select: Row): Row {
   return projected;
 }
 
-const definedOnly = (data: Row): Row => Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
+const definedOnly = (data: Row): Row =>
+  Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
 
 const knownError = (code: string) =>
   new Prisma.PrismaClientKnownRequestError(`fake prisma ${code}`, { code, clientVersion: 'fake' });
@@ -93,7 +95,9 @@ class Table {
       if (!isPlain(value)) continue;
       const related = this.options.relations?.[key]?.(row);
       const inner = isPlain(value.select) ? value.select : undefined;
-      projected[key] = related ? (inner ? projectRow(related, inner) : structuredClone(related)) : null;
+      projected[key] = related
+        ? (inner ? projectRow(related, inner) : structuredClone(related))
+        : null;
     }
     return projected;
   }
@@ -101,8 +105,11 @@ class Table {
   private apply(row: Row, data: Row): void {
     for (const [key, value] of Object.entries(data)) {
       if (value === undefined) continue;
-      if (isPlain(value) && typeof value.increment === 'number') row[key] = Number(row[key] ?? 0) + value.increment;
-      else row[key] = value;
+      if (isPlain(value) && typeof value.increment === 'number') {
+        row[key] = Number(row[key] ?? 0) + value.increment;
+      } else {
+        row[key] = value;
+      }
     }
   }
 
@@ -131,7 +138,12 @@ class Table {
   async findMany(
     args: { where?: Row; orderBy?: Row | Row[]; skip?: number; take?: number; select?: Row } = {},
   ): Promise<Row[]> {
-    const orders = args.orderBy === undefined ? [] : Array.isArray(args.orderBy) ? args.orderBy : [args.orderBy];
+    const orders = args.orderBy === undefined
+      ? []
+      : Array.isArray(args.orderBy)
+        ? args.orderBy
+        : [args.orderBy];
+
     const found = [...this.matching(args.where)].sort((a, b) => {
       for (const order of orders) {
         const [entry] = Object.entries(order);
@@ -142,6 +154,7 @@ class Table {
       }
       return 0;
     });
+
     const start = args.skip ?? 0;
     const end = args.take === undefined ? undefined : start + args.take;
     return found.slice(start, end).map((row) => this.read(row, args.select));
@@ -185,13 +198,20 @@ class Table {
 export class FakePrisma {
   private counter = 0;
   private readonly nextId = (): string => `c${(++this.counter).toString(36).padStart(24, '0')}`;
-  private readonly userOf = (row: Row): Row | undefined => this.user.rows.find((user) => user.id === row.userId);
+  private readonly userOf = (row: Row): Row | undefined =>
+    this.user.rows.find((user) => user.id === row.userId);
 
   readonly user = new Table(
     {
       uniques: ['emailNormalized'],
       defaults: () => ({
         name: null,
+        firstName: null,
+        lastName: null,
+        nationality: null,
+        birthDate: null,
+        phone: null,
+        deletedAt: null,
         role: 'USER',
         status: 'ACTIVE',
         emailVerifiedAt: null,
@@ -209,7 +229,16 @@ export class FakePrisma {
   readonly session = new Table(
     {
       uniques: ['tokenHash'],
-      defaults: () => ({ createdAt: new Date(), lastUsedAt: new Date(), revokedAt: null, userAgent: null }),
+      defaults: () => ({
+        createdAt: new Date(),
+        lastUsedAt: new Date(),
+        revokedAt: null,
+        userAgent: null,
+        browser: null,
+        os: null,
+        deviceType: null,
+        ipMasked: null,
+      }),
       relations: { user: this.userOf },
     },
     this.nextId,
@@ -234,11 +263,36 @@ export class FakePrisma {
   );
 
   readonly securityEvent = new Table(
-    { defaults: () => ({ userId: null, ipHash: null, userAgent: null, createdAt: new Date() }) },
+    {
+      defaults: () => ({
+        userId: null,
+        ipHash: null,
+        userAgent: null,
+        createdAt: new Date(),
+      }),
+    },
     this.nextId,
   );
 
-  $transaction<T>(operation: ((tx: FakePrisma) => Promise<T>) | Promise<unknown>[], _options?: unknown): Promise<unknown> {
+  readonly emailChangeToken = new Table(
+    {
+      uniques: ['tokenHash'],
+      defaults: () => ({ consumedAt: null, createdAt: new Date() }),
+      relations: { user: this.userOf },
+    },
+    this.nextId,
+  );
+
+  readonly address = new Table({ defaults: () => ({}) }, this.nextId);
+
+  readonly cartItem = new Table({ defaults: () => ({}) }, this.nextId);
+
+  readonly wishlistItem = new Table({ defaults: () => ({}) }, this.nextId);
+
+  $transaction<T>(
+    operation: ((tx: FakePrisma) => Promise<T>) | Promise<unknown>[],
+    _options?: unknown,
+  ): Promise<unknown> {
     return typeof operation === 'function' ? operation(this) : Promise.all(operation);
   }
 
@@ -250,6 +304,10 @@ export class FakePrisma {
       emailVerificationToken: this.emailVerificationToken.rows,
       passwordResetToken: this.passwordResetToken.rows,
       securityEvent: this.securityEvent.rows,
+      emailChangeToken: this.emailChangeToken.rows,
+      address: this.address.rows,
+      cartItem: this.cartItem.rows,
+      wishlistItem: this.wishlistItem.rows,
     });
   }
 }

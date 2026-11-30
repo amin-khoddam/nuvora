@@ -61,6 +61,9 @@ export class MailRecorder {
   readonly resets: SentToken[] = [];
   readonly alreadyRegistered: SentNotice[] = [];
   readonly passwordChanged: SentNotice[] = [];
+  readonly emailChanges: SentToken[] = [];
+  readonly emailChanged: SentNotice[] = [];
+  readonly accountDeleted: SentNotice[] = [];
 
   sendVerification(to: string, locale: string, input: { token: string }): Promise<void> {
     this.verifications.push({ to, locale, token: input.token });
@@ -82,6 +85,25 @@ export class MailRecorder {
     return Promise.resolve();
   }
 
+  sendEmailChangeConfirmation(
+    to: string,
+    locale: string,
+    input: { token: string },
+  ): Promise<void> {
+    this.emailChanges.push({ to, locale, token: input.token });
+    return Promise.resolve();
+  }
+
+  sendEmailChanged(to: string, locale: string): Promise<void> {
+    this.emailChanged.push({ to, locale });
+    return Promise.resolve();
+  }
+
+  sendAccountDeleted(to: string, locale: string): Promise<void> {
+    this.accountDeleted.push({ to, locale });
+    return Promise.resolve();
+  }
+
   verificationToken(): string {
     const last = this.verifications.at(-1);
     if (!last) throw new Error('No verification email was sent');
@@ -91,6 +113,12 @@ export class MailRecorder {
   resetToken(): string {
     const last = this.resets.at(-1);
     if (!last) throw new Error('No password reset email was sent');
+    return last.token;
+  }
+
+  emailChangeToken(): string {
+    const last = this.emailChanges.at(-1);
+    if (!last) throw new Error('No email change email was sent');
     return last.token;
   }
 }
@@ -296,7 +324,11 @@ export async function loginAs(h: Harness, email: string, password: string = STRO
 }
 
 /** Signs in and returns the cookie, failing loudly if sign-in did not work. */
-export async function signIn(h: Harness, email: string, password: string = STRONG): Promise<string> {
+export async function signIn(
+  h: Harness,
+  email: string,
+  password: string = STRONG,
+): Promise<string> {
   const { res, cookie } = await loginAs(h, email, password);
   if (res.status !== 200 || !cookie) throw new Error(`Sign-in failed with ${res.status}`);
   return cookie;

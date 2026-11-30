@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountController } from '../src/account/account.controller.js';
 import { AddressesService } from '../src/account/addresses.service.js';
 import { ProfileService } from '../src/account/profile.service.js';
+import { EmailChangeService } from '../src/account/email-change.service.js';
+import { AccountDeletionService } from '../src/account/account-deletion.service.js';
 import { createAuthHarness, EVIL_ORIGIN, seedUser, signIn, type Harness } from './auth-harness.js';
 
 const A1 = 'caddressaaaaaaaaaaaaaaaa';
@@ -25,6 +27,8 @@ describe('Account (e2e)', () => {
       providers: [
         { provide: ProfileService, useValue: profile },
         { provide: AddressesService, useValue: addresses },
+        { provide: EmailChangeService, useValue: {} },
+        { provide: AccountDeletionService, useValue: {} },
       ],
     });
   });

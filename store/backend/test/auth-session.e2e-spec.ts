@@ -1,3 +1,4 @@
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { generateToken, hashToken } from '../src/auth/crypto/tokens.js';
 import {
@@ -320,7 +321,10 @@ describe('Login and sessions (e2e)', () => {
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0]).toMatchObject({ current: true });
-      expect(Object.keys(res.body.data[0]).sort()).toEqual(['createdAt', 'current', 'id', 'lastUsedAt', 'userAgent']);
+      expect(Object.keys(res.body.data[0]).sort()).toEqual([
+        'browser', 'createdAt', 'current', 'deviceType', 'id', 'ipMasked', 'lastUsedAt', 'os', 'userAgent',
+      ]);
+      expect(res.body.data[0].ipMasked).toMatch(/^\d+\.\d+\.\*\.\*$/);
       expect(JSON.stringify(res.body)).not.toMatch(/tokenHash|userId/);
     });
 
