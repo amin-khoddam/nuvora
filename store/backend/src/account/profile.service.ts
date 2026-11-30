@@ -5,6 +5,7 @@ import type { ClientInfo } from '../auth/auth.types.js';
 import { PROFILE_SELECT, toProfile } from './account.mapper.js';
 import type { UpdateIdentityDto, UpdatePhoneDto } from './dto/account.dto.js';
 import type { ProfileResponseDto } from './dto/account-response.dto.js';
+import { TX_OPTIONS } from './account.constants.js'
 
 @Injectable()
 export class ProfileService {
@@ -19,20 +20,29 @@ export class ProfileService {
     return { data: toProfile(row) };
   }
 
-  /** Only the fields present in the request change; `null` clears one. */
   async updateIdentity(userId: string, dto: UpdateIdentityDto, client: ClientInfo): Promise<ProfileResponseDto> {
-    const row = await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        ...(dto.firstName !== undefined && { firstName: dto.firstName }),
-        ...(dto.lastName !== undefined && { lastName: dto.lastName }),
-        ...(dto.nationality !== undefined && { nationality: dto.nationality }),
-        ...(dto.birthDate !== undefined && {
-          birthDate: dto.birthDate === null ? null : new Date(`${dto.birthDate}T00:00:00.000Z`),
-        }),
-      },
-      select: PROFILE_SELECT,
-    });
+    const row = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: {
+          ...(dto.firstName !== undefined && { firstName: dto.firstName }),
+          ...(dto.lastName !== undefined && { lastName: dto.lastName }),
+          ...(dto.nationality !== undefined && { nationality: dto.nationality }),
+          ...(dto.birthDate !== undefined && {
+            birthDate: dto.birthDate === null ? null : new Date(`${dto.birthDate}T00:00:00.000Z`),
+          }),
+        },
+        select: PROFILE_SELECT,
+      });
+
+      // `name` is the display name used in the header and in emails; keep it in step with the parts.
+      if (dto.firstName !== undefined || dto.lastName !== undefined) {
+        const name = [updated.firstName, updated.lastName].filter(Boolean).join(' ').slice(0, 100) || null;
+        await tx.user.update({ where: { id: userId }, data: { name } });
+      }
+      return updated;
+    }, TX_OPTIONS);
+
     await this.events.record('PROFILE_UPDATED', { userId, client });
     return { data: toProfile(row) };
   }

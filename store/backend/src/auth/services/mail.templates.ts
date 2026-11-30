@@ -73,3 +73,45 @@ export function passwordChangedContent(locale: Locale, name: string | null, rese
     text: `${hello}\n\nThe password for your Nuvora account was just changed and all other sessions were signed out. If this was you, no action is needed.\n\nIf it wasn't you, reset your password right away: ${resetUrl}\n`,
   };
 }
+
+export function emailChangeConfirmContent(locale: Locale, name: string | null, url: string): MailContent {
+  const hello = greeting(locale, clean(name));
+  if (locale === 'fa') {
+    return {
+      subject: 'تأیید ایمیل جدید نووورا',
+      text: `${hello}\n\nدرخواست شد این آدرس، ایمیل حساب نووورای شما شود. برای تأیید این لینک را باز کنید:\n\n${url}\n\nاین لینک ۱ ساعت معتبر است. اگر شما درخواست نکرده‌اید، این ایمیل را نادیده بگیرید؛ چیزی تغییر نمی‌کند.\n`,
+    };
+  }
+  return {
+    subject: 'Confirm your new Nuvora email',
+    text: `${hello}\n\nSomeone asked to use this address as the email of a Nuvora account. Open this link to confirm:\n\n${url}\n\nThis link expires in 1 hour. If you didn't request this, ignore this email; nothing will change.\n`,
+  };
+}
+
+export function emailChangedContent(locale: Locale, name: string | null, resetUrl: string): MailContent {
+  const hello = greeting(locale, clean(name));
+  if (locale === 'fa') {
+    return {
+      subject: 'ایمیل حساب نووورا تغییر کرد',
+      text: `${hello}\n\nایمیل حساب نووورای شما تغییر کرد و همه‌ی دستگاه‌ها از حساب خارج شدند. دیگر برای ورود از این آدرس استفاده نمی‌شود.\n\nاگر خودتان این کار را نکرده‌اید، همین الان بازیابی حساب را شروع کنید: ${resetUrl}\n`,
+    };
+  }
+  return {
+    subject: 'Your Nuvora email was changed',
+    text: `${hello}\n\nThe email address of your Nuvora account was changed and all devices were signed out. This address is no longer used to sign in.\n\nIf you didn't do this, start recovering your account right away: ${resetUrl}\n`,
+  };
+}
+
+export function accountDeletedContent(locale: Locale, name: string | null): MailContent {
+  const hello = greeting(locale, clean(name));
+  if (locale === 'fa') {
+    return {
+      subject: 'حساب نووورای شما حذف شد',
+      text: `${hello}\n\nحساب نووورای شما حذف و اطلاعات شخصی‌تان پاک شد. اگر خودتان این کار را نکرده‌اید، به پشتیبانی پیام بدهید.\n`,
+    };
+  }
+  return {
+    subject: 'Your Nuvora account was deleted',
+    text: `${hello}\n\nYour Nuvora account was deleted and your personal data was erased. If you didn't do this, contact support.\n`,
+  };
+}

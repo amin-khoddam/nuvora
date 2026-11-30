@@ -1,10 +1,14 @@
+
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport, type Transporter } from 'nodemailer';
 import type { AppEnv } from '../../config/env.config.js';
 import type { Locale } from '../../shop/shop.constants.js';
 import {
+  accountDeletedContent,
   alreadyRegisteredContent,
+  emailChangeConfirmContent,
+  emailChangedContent,
   passwordChangedContent,
   passwordResetContent,
   verifyEmailContent,
@@ -91,6 +95,33 @@ export class MailService {
       to,
       passwordChangedContent(locale, name, this.link(locale, 'auth/forgot-password')),
     );
+  }
+
+  sendEmailChangeConfirmation(
+    to: string,
+    locale: Locale,
+    { name, token }: Recipient & { token: string },
+  ): Promise<void> {
+    return this.send(
+      to,
+      emailChangeConfirmContent(
+        locale,
+        name,
+        this.link(locale, 'auth/confirm-email-change', token),
+      ),
+    );
+  }
+
+  /** Sent to the OLD address after the change. */
+  sendEmailChanged(to: string, locale: Locale, { name }: Recipient): Promise<void> {
+    return this.send(
+      to,
+      emailChangedContent(locale, name, this.link(locale, 'auth/forgot-password')),
+    );
+  }
+
+  sendAccountDeleted(to: string, locale: Locale, { name }: Recipient): Promise<void> {
+    return this.send(to, accountDeletedContent(locale, name));
   }
 
   private link(locale: Locale, page: string, token?: string): string {

@@ -45,3 +45,6 @@ export const tokenError = (code: TokenFailure): BadRequestException =>
 export function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
+
+export const invalidCurrentPassword = (): BadRequestException =>
+  new BadRequestException({ code: 'INVALID_CURRENT_PASSWORD', message: 'The current password is incorrect.' });

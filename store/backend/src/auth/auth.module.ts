@@ -23,6 +23,7 @@ import { SecurityEventsService } from './services/security-events.service.js';
 import { SessionCookieService } from './services/session-cookie.service.js';
 import { SessionService } from './services/session.service.js';
 import { VerificationService } from './services/verification.service.js';
+import { PasswordConfirmationService } from './services/password-confirmation.service.js';
 
 @Module({
   controllers: [AuthController, AdminUsersController],
@@ -41,6 +42,7 @@ import { VerificationService } from './services/verification.service.js';
     AuthService,
     AdminUsersService,
     AuthCleanupService,
+    PasswordConfirmationService,
 
     // Order matters: CSRF first, then authentication, then role authorization.
     { provide: APP_GUARD, useClass: CsrfGuard },
@@ -48,6 +50,6 @@ import { VerificationService } from './services/verification.service.js';
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 
-  exports: [SecurityEventsService],
+  exports: [SecurityEventsService, SessionService, SessionCookieService, MailService, PasswordConfirmationService],
 })
 export class AuthModule {}

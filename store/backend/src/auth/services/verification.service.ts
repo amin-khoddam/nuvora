@@ -67,8 +67,7 @@ export class VerificationService {
         // "Latest registrant wins": whoever controls the mailbox and registers last owns the unverified account.
         await tx.user.update({
           where: { id: userId },
-          data: { passwordHash: overwrite.passwordHash, name: overwrite.name, passwordChangedAt: now },
-        });
+          data: { passwordHash: overwrite.passwordHash, name: overwrite.name, firstName: overwrite.name, passwordChangedAt: now },        });
       }
       return this.issue(tx, userId, now);
     }, TX_OPTIONS);

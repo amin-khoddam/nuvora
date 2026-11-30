@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ID_PATTERN } from '../../cart/cart.constants.js';
 import { isCountryCode } from '../countries.js';
 import { normalizePhone } from '../phone.js';
+import { PASSWORD_MAX_LENGTH } from '../../auth/crypto/password.service.js';
 
 /** Letters, spaces and common name punctuation in any script; no digits or control characters. */
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\s'’.-]*$/u;
@@ -89,3 +90,14 @@ export type AddressBodyDto = z.output<typeof addressBodySchema>;
 
 export const addressParamSchema = z.strictObject({ id: z.string().regex(ID_PATTERN, 'must be a valid id') });
 export type AddressParamDto = z.output<typeof addressParamSchema>;
+
+const currentPassword = z.string().min(1).max(PASSWORD_MAX_LENGTH);
+
+export const emailChangeSchema = z.strictObject({
+  newEmail: z.string().trim().max(254).pipe(z.email()),
+  password: currentPassword,
+});
+export type EmailChangeDto = z.output<typeof emailChangeSchema>;
+
+export const deleteAccountSchema = z.strictObject({ password: currentPassword });
+export type DeleteAccountDto = z.output<typeof deleteAccountSchema>;

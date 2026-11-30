@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { SESSION_ABSOLUTE_MS, SESSION_IDLE_MS, SESSION_TOUCH_INTERVAL_MS } from '../auth.constants.js';
-import type { AuthContext } from '../auth.types.js';
+import type { AuthContext, ClientInfo } from '../auth.types.js';
 import { generateToken, hashToken } from '../crypto/tokens.js';
+import { maskIp, parseDevice } from '../device.js';
 
 const SESSION_SELECT = {
   id: true,
@@ -37,20 +38,20 @@ export interface SessionSummary {
   createdAt: Date;
   lastUsedAt: Date;
   userAgent: string | null;
+  browser: string | null;
+  os: string | null;
+  deviceType: string | null;
+  ipMasked: string | null;
 }
 
 @Injectable()
 export class SessionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(
-    db: Prisma.TransactionClient,
-    userId: string,
-    userAgent: string | undefined,
-    now: Date,
-  ): Promise<CreatedSession> {
+  async create(db: Prisma.TransactionClient, userId: string, client: ClientInfo, now: Date): Promise<CreatedSession> {
     const token = generateToken();
     const expiresAt = new Date(now.getTime() + SESSION_ABSOLUTE_MS);
+    const device = parseDevice(client.userAgent);
 
     const row = await db.session.create({
       data: {
@@ -60,7 +61,12 @@ export class SessionService {
         lastUsedAt: now,
         idleExpiresAt: new Date(now.getTime() + SESSION_IDLE_MS),
         expiresAt,
-        userAgent: userAgent ?? null,
+        userAgent: client.userAgent ?? null,
+        browser: device.browser,
+        os: device.os,
+        deviceType: device.deviceType,
+        // Only the masked form is stored; the full address never reaches the database.
+        ipMasked: maskIp(client.ip),
       },
       select: { id: true },
     });
@@ -123,7 +129,16 @@ export class SessionService {
       where: { userId, revokedAt: null, expiresAt: { gt: now }, idleExpiresAt: { gt: now } },
       orderBy: { lastUsedAt: 'desc' },
       take: 50,
-      select: { id: true, createdAt: true, lastUsedAt: true, userAgent: true },
+      select: {
+        id: true,
+        createdAt: true,
+        lastUsedAt: true,
+        userAgent: true,
+        browser: true,
+        os: true,
+        deviceType: true,
+        ipMasked: true,
+      },
     });
   }
 }

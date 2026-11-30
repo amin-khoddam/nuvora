@@ -1,5 +1,9 @@
 
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import {
   TX_OPTIONS,
@@ -85,10 +89,20 @@ export class AdminUsersService {
 
     await this.prisma.$transaction(
       async (tx) => {
-        await tx.user.update({
-          where: { id: targetId },
+        const result = await tx.user.updateMany({
+          where: {
+            id: targetId,
+            status: { not: 'DELETED' },
+          },
           data: { status },
         });
+
+        if (result.count !== 1) {
+          throw new NotFoundException({
+            code: 'USER_NOT_FOUND',
+            message: 'User not found',
+          });
+        }
 
         if (status === 'SUSPENDED') {
           await this.sessions.revokeAllForUser(tx, targetId, now);

@@ -8,3 +8,7 @@ export const ACCOUNT_THROTTLE = {
 
 /** Free-text label suggestions the UI offers; any label is accepted. */
 export const ADDRESS_LABEL_SUGGESTIONS = ['Home', 'Work', 'Other'] as const;
+
+export const EMAIL_CHANGE_TTL_MS = 60 * 60_000;
+
+export const SENSITIVE_THROTTLE = { limit: 5, ttl: 60 * 60_000 } as const;
