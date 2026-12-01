@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -24,9 +25,17 @@ const STATUS_CLASS_NAMES: Record<CartLineStatus, string> = {
   unavailable: "text-destructive",
 };
 
-function CartSkeleton() {
+const layoutClassName = (embedded: boolean) =>
+  embedded
+    ? "xl:grid-cols-[minmax(0,1fr)_20rem]"
+    : "lg:grid-cols-[minmax(0,1fr)_22rem]";
+
+function CartSkeleton({ embedded }: { embedded: boolean }) {
   return (
-    <div aria-hidden className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div
+      aria-hidden
+      className={cn("grid gap-6", layoutClassName(embedded))}
+    >
       <div className="flex flex-col gap-3">
         {Array.from({ length: 3 }, (_, index) => (
           <Skeleton key={index} className="h-32 rounded-2xl" />
@@ -44,7 +53,9 @@ function EmptyCart() {
     <Surface className="flex flex-col items-center gap-3 py-14 text-center">
       <ShoppingCart className="size-10 text-muted-foreground" aria-hidden />
       <h2 className="font-display text-xl font-semibold">{t("title")}</h2>
-      <p className="max-w-sm text-sm text-muted-foreground">{t("description")}</p>
+      <p className="max-w-sm text-sm text-muted-foreground">
+        {t("description")}
+      </p>
       <Button asChild size="xl" className="mt-2 rounded-full">
         <Link href={shopRoutes.shop}>{t("cta")}</Link>
       </Button>
@@ -60,8 +71,12 @@ interface CartLineItemProps {
 
 function CartLineItem({ line, currency, onChange }: CartLineItemProps) {
   const t = useTranslations("cart");
-  const isAvailable = line.status === "available" || line.status === "limited";
-  const max = line.status === "unavailable" ? 0 : Math.min(MAX_CART_QUANTITY, line.stock);
+  const isAvailable =
+    line.status === "available" || line.status === "limited";
+  const max =
+    line.status === "unavailable"
+      ? 0
+      : Math.min(MAX_CART_QUANTITY, line.stock);
 
   return (
     <Surface padding="sm" className="flex gap-4">
@@ -69,7 +84,13 @@ function CartLineItem({ line, currency, onChange }: CartLineItemProps) {
         href={shopRoutes.product(line.product.slug)}
         className="relative size-20 shrink-0 rounded-xl bg-muted/40 outline-none focus-visible:ring-3 focus-visible:ring-ring sm:size-24"
       >
-        <Image src={line.product.image} alt="" fill sizes="96px" className="object-contain p-1.5" />
+        <Image
+          src={line.product.image}
+          alt=""
+          fill
+          sizes="96px"
+          className="object-contain p-1.5"
+        />
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -83,6 +104,7 @@ function CartLineItem({ line, currency, onChange }: CartLineItemProps) {
                 {line.product.name}
               </Link>
             </h3>
+
             <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
               <span
                 aria-hidden
@@ -96,38 +118,65 @@ function CartLineItem({ line, currency, onChange }: CartLineItemProps) {
           </div>
 
           <p className="tabular-amount shrink-0 text-end text-sm">
-            <span className="block font-semibold">{formatPrice(line.lineTotal, currency)}</span>
+            <span className="block font-semibold">
+              {formatPrice(line.lineTotal, currency)}
+            </span>
             {line.quantity > 1 ? (
-              <span className="block text-xs text-muted-foreground">{formatPrice(line.unitPrice, currency)}</span>
+              <span className="block text-xs text-muted-foreground">
+                {formatPrice(line.unitPrice, currency)}
+              </span>
             ) : null}
           </p>
         </div>
 
         {line.status === "available" ? null : (
-          <p role="status" className={cn("text-xs font-medium", STATUS_CLASS_NAMES[line.status])}>
-            {t(`status.${line.status}`, { stock: String(line.stock) })}
+          <p
+            role="status"
+            className={cn(
+              "text-xs font-medium",
+              STATUS_CLASS_NAMES[line.status],
+            )}
+          >
+            {t(`status.${line.status}`, {
+              stock: String(line.stock),
+            })}
           </p>
         )}
 
         <div className="mt-auto flex items-center justify-between gap-3">
-          <QuantityStepper quantity={line.quantity} max={max} onChange={(quantity) => onChange(line.variantId, quantity)} />
-          <Button variant="ghost" size="sm" className="rounded-full text-muted-foreground" onClick={() => onChange(line.variantId, 0)}>
+          <QuantityStepper
+            quantity={line.quantity}
+            max={max}
+            onChange={(quantity) => onChange(line.variantId, quantity)}
+          />
+
+          <Button
+            variant="ghost"
+            size="sm"
+            className="rounded-full text-muted-foreground"
+            onClick={() => onChange(line.variantId, 0)}
+          >
             {t("line.remove")}
           </Button>
         </div>
-        {isAvailable ? null : <span className="sr-only">{t("line.excluded")}</span>}
+
+        {isAvailable ? null : (
+          <span className="sr-only">{t("line.excluded")}</span>
+        )}
       </div>
     </Surface>
   );
 }
 
-export function CartPageView() {
+export function CartPageView({ embedded = false }: { embedded?: boolean }) {
   const t = useTranslations("cart");
-  const { view, isPending, isError, error, refetch, setQuantity } = useCartView();
+  const { view, isPending, isError, error, refetch, setQuantity } =
+    useCartView();
 
   let body;
+
   if (isPending) {
-    body = <CartSkeleton />;
+    body = <CartSkeleton embedded={embedded} />;
   } else if (isError) {
     body = <QueryError error={error} onRetry={refetch} />;
   } else if (!view || view.data.lines.length === 0) {
@@ -136,31 +185,62 @@ export function CartPageView() {
     const { lines, currency, subtotal, itemCount } = view.data;
 
     body = (
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div
+        className={cn(
+          "grid items-start gap-6",
+          layoutClassName(embedded),
+        )}
+      >
         <ul className="flex flex-col gap-3">
           {lines.map((line) => (
             <li key={line.variantId}>
-              <CartLineItem line={line} currency={currency} onChange={setQuantity} />
+              <CartLineItem
+                line={line}
+                currency={currency}
+                onChange={setQuantity}
+              />
             </li>
           ))}
         </ul>
 
-        <Surface padding="lg" className="flex flex-col gap-4 lg:sticky lg:top-24">
-          <h2 className="font-display text-lg font-semibold">{t("summary.title")}</h2>
+        <Surface
+          padding="lg"
+          className={cn(
+            "flex flex-col gap-4",
+            embedded ? "xl:sticky xl:top-24" : "lg:sticky lg:top-24",
+          )}
+        >
+          <h2 className="font-display text-lg font-semibold">
+            {t("summary.title")}
+          </h2>
+
           <dl className="flex flex-col gap-2 text-sm">
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">
-                {t("summary.items", { count: itemCount, formatted: new Intl.NumberFormat("en-US").format(itemCount) })}
+                {t("summary.items", {
+                  count: itemCount,
+                  formatted: new Intl.NumberFormat("en-US").format(itemCount),
+                })}
               </dt>
-              <dd className="tabular-amount font-semibold">{formatPrice(subtotal, currency)}</dd>
+              <dd className="tabular-amount font-semibold">
+                {formatPrice(subtotal, currency)}
+              </dd>
             </div>
           </dl>
-          <p className="text-xs text-muted-foreground">{t("summary.note")}</p>
+
+          <p className="text-xs text-muted-foreground">
+            {t("summary.note")}
+          </p>
+
           <div className="flex flex-col gap-2">
             <Button size="xl" className="w-full rounded-full" disabled>
               {t("summary.checkout")}
             </Button>
-            <p className="text-center text-xs text-muted-foreground">{t("summary.checkoutSoon")}</p>
+
+            <p className="text-center text-xs text-muted-foreground">
+              {t("summary.checkoutSoon")}
+            </p>
+
             <Button asChild variant="ghost" className="rounded-full">
               <Link href={shopRoutes.shop}>{t("summary.continue")}</Link>
             </Button>

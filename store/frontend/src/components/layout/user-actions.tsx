@@ -11,6 +11,7 @@ import { useWishlistCount } from "@/features/cart/hooks/use-wishlist";
 import { shopRoutes } from "@/config/shop";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { AccountMenu } from "@/features/account/components/account-menu";
 
 interface UserActionProps {
   className?: string;
@@ -36,15 +37,19 @@ function IconLink({ href, label, className, children }: { href: string; label: s
   );
 }
 
-/** Goes to the account page when signed in, otherwise to the sign-in page. */
-export function AccountLink({ className }: UserActionProps) {
+/** Signed in: the account menu. Otherwise: a link to the sign-in page. */
+export function AccountLink({
+                              className,
+                              menuAlign,
+                            }: UserActionProps & { menuAlign?: "start" | "center" | "end" }) {
   const t = useTranslations("shop.nav");
   const { data: user } = useSession();
 
+  if (user) return <AccountMenu user={user} align={menuAlign} className={className} />;
+
   return (
-    <IconLink href={user ? authRoutes.account : authRoutes.login} label={user ? t("account") : t("signIn")} className={className}>
+    <IconLink href={authRoutes.login} label={t("signIn")} className={className}>
       <User />
-      {user ? <span aria-hidden className="absolute end-2 top-2 size-2 rounded-full bg-success" /> : null}
     </IconLink>
   );
 }

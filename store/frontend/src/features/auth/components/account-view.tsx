@@ -39,7 +39,7 @@ export function AccountView() {
   const error = logout.error ?? logoutAll.error;
 
   return (
-    <div className="container-page flex max-w-2xl flex-col gap-6 py-10 sm:py-12">
+    <div className="flex flex-col gap-6">
       <h1 className="font-display text-3xl font-bold">{t("title")}</h1>
 
       <Section title={t("profile")}>

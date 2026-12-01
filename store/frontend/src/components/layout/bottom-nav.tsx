@@ -21,7 +21,7 @@ export function BottomNav() {
         >
             <ul className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">
                 <li>
-                    <AccountLink />
+                  <AccountLink menuAlign="start" />
                 </li>
                 <li>
                   <CartLink />

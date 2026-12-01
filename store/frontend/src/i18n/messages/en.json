@@ -648,5 +648,28 @@
       "description": "Tap the heart on a product to save it here.",
       "cta": "Browse products"
     }
+  },
+  "panel": {
+    "nav": {
+      "label": "Account sections",
+      "profile": "Personal information",
+      "cart": "Shopping cart",
+      "addresses": "My addresses",
+      "wishlist": "Wishlist",
+      "security": "Account security",
+      "financial": "Financial"
+    },
+    "menu": {
+      "label": "Account menu",
+      "signOut": "Sign out",
+      "signOutFailed": "Couldn't sign out. Please try again."
+    },
+    "financial": {
+      "title": "Financial",
+      "empty": {
+        "title": "Nothing here yet",
+        "description": "Your balance, payments and transactions will appear here once they are available."
+      }
+    }
   }
 }
