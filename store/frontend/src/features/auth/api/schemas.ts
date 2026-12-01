@@ -15,6 +15,10 @@ const sessionSummarySchema = z.object({
   createdAt: z.string(),
   lastUsedAt: z.string(),
   userAgent: z.string().nullable(),
+  browser: z.string().nullable(),
+  os: z.string().nullable(),
+  deviceType: z.string().nullable(),
+  ipMasked: z.string().nullable(),
   current: z.boolean(),
 });
 export type SessionSummary = z.infer<typeof sessionSummarySchema>;

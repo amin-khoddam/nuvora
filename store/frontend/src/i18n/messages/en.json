@@ -601,6 +601,19 @@
       "lastActive": "Last active {date}",
       "unknownDevice": "Unknown device",
       "revoke": "Sign out"
+    },
+    "emailChange": {
+      "metaTitle": "Confirm new email",
+      "title": "Confirm your new email",
+      "description": "Confirm the change. You'll be signed out on every device and sign in again with the new address.",
+      "confirm": "Confirm new email",
+      "confirming": "Confirming…",
+      "successTitle": "Email changed",
+      "successDescription": "Your email was changed and every device was signed out. Sign in with your new address.",
+      "signIn": "Go to sign in",
+      "failedTitle": "We couldn't change your email",
+      "missingDescription": "This link is incomplete. Open the link from your email again, or request a new change.",
+      "requestNew": "Back to my account"
     }
   },
   "cart": {
@@ -670,6 +683,166 @@
         "title": "Nothing here yet",
         "description": "Your balance, payments and transactions will appear here once they are available."
       }
+    },
+    "profile": {
+      "title": "Personal information",
+      "saved": "Changes saved.",
+      "notSet": "Not set",
+      "actions": {
+        "edit": "Edit",
+        "editSection": "Edit {section}",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel"
+      },
+      "identity": { "title": "Personal details" },
+      "contact": {
+        "title": "Contact information",
+        "phoneHint": "Include the country code, e.g. +98 912 123 4567. It is for contact only and is not verified.",
+        "emailHint": "Your email is how you sign in. Changing it needs your password and a link sent to the new address.",
+        "verified": "Verified",
+        "changeEmail": "Change email"
+      },
+      "fields": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "nationality": "Nationality",
+        "birthDate": "Date of birth",
+        "phone": "Mobile number",
+        "email": "Email",
+        "selectCountry": "Select a country",
+        "loadingCountries": "Loading…",
+        "countryCodeManual": "Countries couldn't be loaded. Enter the 2-letter country code (for example IR)."
+      }
+    },
+    "emailChange": {
+      "title": "Change email",
+      "description": "We'll send a confirmation link to the new address. Nothing changes until you open it.",
+      "newEmail": "New email",
+      "password": "Current password",
+      "passwordHint": "Required to confirm it's you.",
+      "submit": "Send confirmation link",
+      "sentDescription": "If {email} can be used, we've sent a confirmation link to it. Your current email stays active until you open the link."
+    },
+    "addresses": {
+      "title": "My addresses",
+      "add": "Add new address",
+      "addTitle": "Add a new address",
+      "editTitle": "Edit address",
+      "formDescription": "Fill in where we should deliver your orders.",
+      "limitReached": "You've reached the limit of {max} addresses. Delete one to add another.",
+      "empty": {
+        "title": "No addresses yet",
+        "description": "Add an address to use it when you order."
+      },
+      "default": "Default",
+      "makeDefault": "Make default",
+      "edit": "Edit address",
+      "delete": {
+        "title": "Delete this address?",
+        "description": "“{label}” will be removed. This can't be undone.",
+        "confirm": "Delete"
+      },
+      "cancel": "Cancel",
+      "save": "Save address",
+      "saved": "Address saved.",
+      "deleted": "Address deleted.",
+      "defaultSet": "Default address updated.",
+      "defaultLocked": "This is your default address. Make another address the default to change it.",
+      "phoneHint": "With the country code, or a local number for the selected country.",
+      "labelSuggestions": { "home": "Home", "work": "Work", "other": "Other" },
+      "sections": { "recipient": "Recipient", "location": "Location", "details": "Address details" },
+      "fields": {
+        "label": "Address title",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "phone": "Phone number",
+        "country": "Country",
+        "region": "State / province",
+        "city": "City",
+        "street": "Street address",
+        "postalCode": "Postal code",
+        "plate": "Plate",
+        "unit": "Unit",
+        "isDefault": "Use as my default address",
+        "optional": "{label} (optional)"
+      },
+      "card": {
+        "postalCode": "Postal code {value}",
+        "plate": "Plate {value}",
+        "unit": "Unit {value}"
+      }
+    },
+    "validation": {
+      "required": "This field is required.",
+      "emailInvalid": "Enter a valid email address.",
+      "emailTooLong": "The email address is too long.",
+      "passwordTooLong": "The password must be at most 128 characters.",
+      "nameTooLong": "This name is too long (at most 100 characters).",
+      "nameInvalid": "Use letters only (spaces, ' . - are allowed).",
+      "birthInvalid": "Enter a real date of birth.",
+      "phoneInvalid": "Enter a valid phone number. For your mobile, start with the country code (+98…).",
+      "countryInvalid": "Use a 2-letter country code.",
+      "tooLong": "This value is too long.",
+      "streetTooShort": "Enter the full street address (at least 5 characters).",
+      "serverInvalid": "This value isn't accepted. Please check it."
+    },
+    "security": {
+      "title": "Account security",
+      "cancel": "Cancel",
+      "password": {
+        "title": "Password",
+        "description": "Change the password you use to sign in.",
+        "action": "Change password",
+        "dialogTitle": "Change password",
+        "dialogDescription": "Changing your password signs out every other device."
+      },
+      "devices": {
+        "title": "Connected devices",
+        "description": "See where you're signed in and sign out of devices you don't use.",
+        "action": "Manage devices",
+        "dialogTitle": "Connected devices",
+        "dialogDescription": "Devices currently signed in to your account.",
+        "unknown": "Unknown device",
+        "thisDevice": "This device",
+        "lastActive": "Last active {date}",
+        "type": { "desktop": "Computer", "mobile": "Phone", "tablet": "Tablet", "other": "Other device" },
+        "revoke": "Sign out",
+        "revokeThis": "Sign out here",
+        "revoked": "Device signed out.",
+        "signOutAll": {
+          "title": "Sign out of all devices",
+          "description": "Ends every session, including this one. You'll need to sign in again everywhere.",
+          "action": "Sign out of all devices",
+          "confirmTitle": "Sign out of all devices?",
+          "confirmDescription": "Every device, including this one, will be signed out right away.",
+          "confirm": "Sign out everywhere"
+        }
+      },
+      "delete": {
+        "title": "Delete account",
+        "description": "Permanently delete your account and erase your personal data.",
+        "action": "Delete account",
+        "dialogTitle": "Delete your account?",
+        "dialogDescription": "This is permanent. Please read what will happen before you continue.",
+        "consequences": {
+          "data": "Your name, email, phone number and other personal details are erased.",
+          "lists": "Your saved addresses, cart and wishlist are deleted.",
+          "sessions": "You are signed out of every device.",
+          "irreversible": "You can't undo this or recover the account."
+        },
+        "legal": "Records we are legally required to keep, such as past orders and payments, are kept without your personal details.",
+        "passwordLabel": "Enter your password to confirm",
+        "confirm": "Delete my account",
+        "cancel": "Keep my account"
+      }
+    },
+    "errors": {
+      "addressLimit": "You've reached the limit of 10 addresses.",
+      "addressNotFound": "This address no longer exists.",
+      "emailUnchanged": "This is already your email address.",
+      "emailUnavailable": "This email address can't be used.",
+      "adminCannotDelete": "An administrator account can't be deleted. Change its role first."
     }
   }
 }
