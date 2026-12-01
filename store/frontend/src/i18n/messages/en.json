@@ -810,6 +810,7 @@
         "revoke": "Sign out",
         "revokeThis": "Sign out here",
         "revoked": "Device signed out.",
+        "cancel": "Cancel",
         "signOutAll": {
           "title": "Sign out of all devices",
           "description": "Ends every session, including this one. You'll need to sign in again everywhere.",
