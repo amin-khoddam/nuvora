@@ -7,5 +7,6 @@ export const authRoutes = {
   verifyEmail: `${AUTH_PATH_PREFIX}/verify-email`,
   forgotPassword: `${AUTH_PATH_PREFIX}/forgot-password`,
   resetPassword: `${AUTH_PATH_PREFIX}/reset-password`,
+  confirmEmailChange: `${AUTH_PATH_PREFIX}/confirm-email-change`,
   account: "/account",
 } as const;

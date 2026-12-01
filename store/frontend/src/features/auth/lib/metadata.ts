@@ -4,7 +4,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 
-type AuthPage = "login" | "register" | "verify" | "forgot" | "reset" | "account";
+type AuthPage = "login" | "register" | "verify" | "forgot" | "reset" | "account" | "emailChange";
 
 /** Auth pages carry no public content, so they are kept out of search indexes. */
 export async function createAuthMetadata(locale: string, page: AuthPage): Promise<Metadata> {
