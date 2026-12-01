@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
@@ -5,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const inputClassName =
+export const inputClassName =
   "h-11 w-full rounded-xl border border-border/70 bg-muted/40 px-4 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60 aria-invalid:border-destructive";
 
 interface FieldProps extends Omit<ComponentProps<"input">, "id"> {
@@ -14,18 +15,18 @@ interface FieldProps extends Omit<ComponentProps<"input">, "id"> {
   hint?: string;
 }
 
-function describedBy(id: string, error: string | undefined, hint: string | undefined): string | undefined {
+export function describedBy(id: string, error: string | undefined, hint: string | undefined): string | undefined {
   if (error) return `${id}-error`;
   return hint ? `${id}-hint` : undefined;
 }
 
-function Field({
-                 id,
-                 label,
-                 error,
-                 hint,
-                 children,
-               }: {
+export function Field({
+                        id,
+                        label,
+                        error,
+                        hint,
+                        children,
+                      }: {
   id: string;
   label: string;
   error: string | undefined;
