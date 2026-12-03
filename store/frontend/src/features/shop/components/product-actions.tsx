@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useTranslations } from "next-intl";
@@ -17,7 +18,11 @@ interface ProductActionsProps {
   stock: number;
 }
 
-export function ProductActions({ productId, variantId, stock }: ProductActionsProps) {
+export function ProductActions({
+                                 productId,
+                                 variantId,
+                                 stock,
+                               }: ProductActionsProps) {
   const t = useTranslations("shop");
   const cartLine = useCartLine(variantId);
   const wishlist = useWishlistItem(productId);
@@ -29,16 +34,30 @@ export function ProductActions({ productId, variantId, stock }: ProductActionsPr
   return (
     <div className="flex flex-wrap items-center gap-3">
       {isInCart ? (
-        <QuantityStepper quantity={cartLine.quantity} max={maxQuantity} onChange={cartLine.setQuantity} className="min-w-44" />
+        <QuantityStepper
+          quantity={cartLine.quantity}
+          max={maxQuantity}
+          isUpdating={cartLine.isPending}
+          onChange={cartLine.setQuantity}
+          className="min-w-44"
+        />
       ) : (
         <Button
           size="xl"
           className="min-w-44 flex-1 rounded-full sm:flex-none"
-          disabled={isOutOfStock || !cartLine.isReady}
+          disabled={
+            isOutOfStock ||
+            !cartLine.isReady ||
+            cartLine.isPending
+          }
           onClick={() => cartLine.setQuantity(1)}
         >
           {cartLine.isPending ? (
-            <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden />
+            <LoaderCircle
+              data-icon="inline-start"
+              className="animate-spin"
+              aria-hidden
+            />
           ) : (
             <ShoppingCart data-icon="inline-start" aria-hidden />
           )}
@@ -51,10 +70,18 @@ export function ProductActions({ productId, variantId, stock }: ProductActionsPr
         size="icon-lg"
         className="size-11 rounded-full"
         aria-pressed={wishlist.isWishlisted}
-        aria-label={wishlist.isWishlisted ? t("product.removeFromWishlist") : t("product.addToWishlist")}
+        aria-label={
+          wishlist.isWishlisted
+            ? t("product.removeFromWishlist")
+            : t("product.addToWishlist")
+        }
         onClick={wishlist.toggle}
       >
-        <Heart className={cn(wishlist.isWishlisted && "fill-destructive text-destructive")} />
+        <Heart
+          className={cn(
+            wishlist.isWishlisted && "fill-destructive text-destructive"
+          )}
+        />
       </Button>
     </div>
   );

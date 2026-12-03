@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Heart, ShoppingCart, Star } from "lucide-react";
+import { Heart, LoaderCircle, ShoppingCart, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
@@ -22,7 +22,11 @@ interface ProductCardProps {
   isAboveFold?: boolean;
 }
 
-export function ProductCard({ product, showDiscountBadge = false, isAboveFold = false }: ProductCardProps) {
+export function ProductCard({
+                              product,
+                              showDiscountBadge = false,
+                              isAboveFold = false,
+                            }: ProductCardProps) {
   const t = useTranslations("shop.product");
   const wishlist = useWishlistItem(product.id);
   const cartLine = useCartLine(product.defaultVariantId);
@@ -40,10 +44,18 @@ export function ProductCard({ product, showDiscountBadge = false, isAboveFold = 
         size="icon-sm"
         className="absolute end-3 top-3 z-10 rounded-full text-muted-foreground"
         aria-pressed={wishlist.isWishlisted}
-        aria-label={wishlist.isWishlisted ? t("removeFromWishlist") : t("addToWishlist")}
+        aria-label={
+          wishlist.isWishlisted
+            ? t("removeFromWishlist")
+            : t("addToWishlist")
+        }
         onClick={wishlist.toggle}
       >
-        <Heart className={cn(wishlist.isWishlisted && "fill-destructive text-destructive")} />
+        <Heart
+          className={cn(
+            wishlist.isWishlisted && "fill-destructive text-destructive",
+          )}
+        />
       </Button>
 
       <div className="relative aspect-[4/3] w-full">
@@ -70,7 +82,10 @@ export function ProductCard({ product, showDiscountBadge = false, isAboveFold = 
       <div className="mt-1 flex items-end justify-between gap-2">
         <div>
           <p className="tabular-amount flex flex-wrap items-baseline gap-x-2">
-            <span className="text-base font-semibold">{formatPrice(product.price, product.currency)}</span>
+            <span className="text-base font-semibold">
+              {formatPrice(product.price, product.currency)}
+            </span>
+
             {product.compareAtPrice !== null ? (
               <span className="text-xs text-muted-foreground line-through">
                 {formatPrice(product.compareAtPrice, product.currency)}
@@ -79,12 +94,21 @@ export function ProductCard({ product, showDiscountBadge = false, isAboveFold = 
           </p>
 
           <p className="tabular-amount mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-            <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden />
+            <Star
+              className="size-3 fill-amber-400 text-amber-400"
+              aria-hidden
+            />
+
             <span aria-hidden>
-              {product.rating.toFixed(1)} ({formatCompactNumber(product.reviewCount)})
+              {product.rating.toFixed(1)} (
+              {formatCompactNumber(product.reviewCount)})
             </span>
+
             <span className="sr-only">
-              {t("ratingLabel", { rating: product.rating.toFixed(1), count: product.reviewCount })}
+              {t("ratingLabel", {
+                rating: product.rating.toFixed(1),
+                count: product.reviewCount,
+              })}
             </span>
           </p>
         </div>
@@ -94,11 +118,18 @@ export function ProductCard({ product, showDiscountBadge = false, isAboveFold = 
           size="icon-sm"
           className="relative z-10 rounded-full"
           aria-label={t("addToCart")}
-          // The exact quantity is sent (not "+1"), so a double click before the answer cannot add twice.
-          disabled={product.defaultVariantId === null || !cartLine.isReady}
+          disabled={
+            product.defaultVariantId === null ||
+            !cartLine.isReady ||
+            cartLine.isPending
+          }
           onClick={() => cartLine.setQuantity(cartLine.quantity + 1)}
         >
-          <ShoppingCart />
+          {cartLine.isPending ? (
+            <LoaderCircle className="animate-spin" aria-hidden />
+          ) : (
+            <ShoppingCart aria-hidden />
+          )}
         </Button>
       </div>
     </Surface>
