@@ -2,12 +2,17 @@ import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CartView } from "../api/schemas";
 import { cartService } from "../api/cart.service";
-import { withQuantities, emptyCartView } from "../lib/cart-math";
+import { emptyCartView, withQuantities } from "../lib/cart-math";
 import { cartKeys } from "../query-keys";
 import { selectGuestItemCount, useGuestStore } from "../store/guest-store";
 import { guestCartOptions, serverCartOptions } from "./list-queries";
-import { useListsContext } from "./use-lists-context";
 import { useListErrorNotifier } from "./use-list-error-notifier";
+import { useListsContext } from "./use-lists-context";
+
+interface SetQuantityInput {
+  variantId: string;
+  quantity: number;
+}
 
 /** Header badge. Guests count locally, so it is instant and needs no request. */
 export function useCartBadgeCount(): number {
@@ -21,27 +26,25 @@ export function useCartBadgeCount(): number {
   return context.isUser ? (data ?? 0) : guestCount;
 }
 
-interface SetQuantityInput {
-  variantId: string;
-  quantity: number;
-}
-
 /**
- * Changes a quantity (0 removes the line). A signed-in user's change is
- * applied to the cache at once and sent to the server; the server's answer
- * replaces it only when no newer change is queued, so a slow earlier response
- * never overwrites a newer click. A failure restores the previous state and
- * refetches. A guest's change is a plain store update. A line that is new
- * to the cart appears when the server answers, because its product data is not known yet.
+ * Changes a quantity (0 removes the line).
+ *
+ * Signed in: nothing is shown until the server answers. The answer is the
+ * whole cart as the database holds it, and it replaces the cached cart, so the
+ * screen never shows a number the server did not confirm. While a request is
+ * running further changes are ignored (the UI also disables its buttons). A
+ * failure leaves the screen as it was, shows a message and refetches, so stock
+ * that changed meanwhile is shown correctly.
+ *
+ * Guest: a plain store update; there is no server cart to agree with.
  */
 export function useCartActions() {
   const context = useListsContext();
   const queryClient = useQueryClient();
   const notify = useListErrorNotifier();
   const key = cartKeys.server(context.currency, context.locale);
-  const isLastQueued = () => queryClient.isMutating({ mutationKey: cartKeys.mutations }) <= 1;
 
-  const mutation = useMutation<CartView, Error, SetQuantityInput, { previous: CartView | undefined }>({
+  const mutation = useMutation<CartView, Error, SetQuantityInput>({
     mutationKey: cartKeys.mutations,
     scope: { id: "cart" },
     mutationFn: ({ variantId, quantity }) => {
@@ -50,38 +53,25 @@ export function useCartActions() {
         ? cartService.remove(variantId, context.currency, options)
         : cartService.setQuantity(variantId, quantity, context.currency, options);
     },
-    onMutate: async ({ variantId, quantity }) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<CartView>(key);
-
-      if (previous) {
-        const quantities = Object.fromEntries(
-          previous.data.lines.map((line) => [line.variantId, line.quantity]),
-        );
-        if (quantity <= 0) delete quantities[variantId];
-        else quantities[variantId] = quantity;
-        queryClient.setQueryData(key, withQuantities(previous, quantities));
-      }
-      return { previous };
-    },
-    onSuccess: (response) => {
-      if (isLastQueued()) queryClient.setQueryData(key, response);
-    },
-    onError: (error, _input, state) => {
+    onSuccess: (response) => queryClient.setQueryData(key, response),
+    onError: (error) => {
       notify(error);
-      if (state?.previous) queryClient.setQueryData(key, state.previous);
-      if (isLastQueued()) void queryClient.invalidateQueries({ queryKey: cartKeys.all });
+      void queryClient.invalidateQueries({ queryKey: cartKeys.all });
     },
   });
 
   return {
     isUser: context.isUser,
     setQuantity: (variantId: string, quantity: number) => {
-      if (context.isUser) mutation.mutate({ variantId, quantity });
-      else useGuestStore.getState().setCartQuantity(variantId, quantity);
+      if (!context.isUser) {
+        useGuestStore.getState().setCartQuantity(variantId, quantity);
+        return;
+      }
+      if (!mutation.isPending) mutation.mutate({ variantId, quantity });
     },
     isPending: mutation.isPending,
-    /** e.g. 409 `OUT_OF_STOCK` or `CART_FULL`. */
+    /** The line being changed right now (for the spinner), or null. */
+    pendingVariantId: mutation.isPending ? (mutation.variables?.variantId ?? null) : null,
     error: mutation.error,
     reset: mutation.reset,
   };
@@ -91,15 +81,11 @@ export function useCartActions() {
 export function useCartLine(variantId: string | null) {
   const context = useListsContext();
   const actions = useCartActions();
-  const guestQuantity = useGuestStore((state) =>
-    variantId ? (state.cart[variantId] ?? 0) : 0,
-  );
+  const guestQuantity = useGuestStore((state) => (variantId ? (state.cart[variantId] ?? 0) : 0));
   const { data: serverQuantity, isSuccess } = useQuery({
     ...serverCartOptions(context.currency, context.locale, context.isUser && context.hydrated),
     select: (response) =>
-      variantId
-        ? (response.data.lines.find((line) => line.variantId === variantId)?.quantity ?? 0)
-        : 0,
+      variantId ? (response.data.lines.find((line) => line.variantId === variantId)?.quantity ?? 0) : 0,
   });
 
   return {
@@ -115,17 +101,22 @@ export function useCartLine(variantId: string | null) {
   };
 }
 
-/** The whole cart for the cart page, from the server (signed in) or priced from local lines (guest). */
+/** The whole cart for the cart page, from the server (signed in) or priced from local lines (guest). Always refetched on open and on focus. */
 export function useCartView() {
   const context = useListsContext();
   const actions = useCartActions();
   const guestCart = useGuestStore((state) => state.cart);
   const variantIds = useMemo(() => Object.keys(guestCart).sort(), [guestCart]);
 
-  const server = useQuery(serverCartOptions(context.currency, context.locale, context.isUser && context.hydrated));
-  const guest = useQuery(
-    guestCartOptions(variantIds, context.currency, context.locale, context.isGuestSettled && context.hydrated && variantIds.length > 0),
-  );
+  const fresh = { staleTime: 0, refetchOnMount: "always", refetchOnWindowFocus: true } as const;
+  const server = useQuery({
+    ...serverCartOptions(context.currency, context.locale, context.isUser && context.hydrated),
+    ...fresh,
+  });
+  const guest = useQuery({
+    ...guestCartOptions(variantIds, context.currency, context.locale, context.isGuestSettled && context.hydrated && variantIds.length > 0),
+    ...fresh,
+  });
 
   // Variants that no longer exist are dropped from the local cart.
   const missing = guest.data?.meta.missing;
@@ -149,6 +140,6 @@ export function useCartView() {
     refetch: () => void active.refetch(),
     setQuantity: actions.setQuantity,
     isMutating: actions.isPending,
-    mutationError: actions.error,
+    pendingVariantId: actions.pendingVariantId,
   };
 }

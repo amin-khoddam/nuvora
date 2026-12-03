@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -66,13 +65,25 @@ function EmptyCart() {
 interface CartLineItemProps {
   line: CartLine;
   currency: CurrencyCode;
+  /** This line's request is running. */
+  isUpdating: boolean;
+  /** Any cart request is running; every control waits so no duplicate request can start. */
+  disabled: boolean;
   onChange: (variantId: string, quantity: number) => void;
 }
 
-function CartLineItem({ line, currency, onChange }: CartLineItemProps) {
+function CartLineItem({
+                        line,
+                        currency,
+                        isUpdating,
+                        disabled,
+                        onChange,
+                      }: CartLineItemProps) {
   const t = useTranslations("cart");
+
   const isAvailable =
     line.status === "available" || line.status === "limited";
+
   const max =
     line.status === "unavailable"
       ? 0
@@ -143,10 +154,12 @@ function CartLineItem({ line, currency, onChange }: CartLineItemProps) {
           </p>
         )}
 
-        <div className="mt-auto flex items-center justify-between gap-3">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
           <QuantityStepper
             quantity={line.quantity}
             max={max}
+            isUpdating={isUpdating}
+            disabled={disabled}
             onChange={(quantity) => onChange(line.variantId, quantity)}
           />
 
@@ -154,6 +167,7 @@ function CartLineItem({ line, currency, onChange }: CartLineItemProps) {
             variant="ghost"
             size="sm"
             className="rounded-full text-muted-foreground"
+            disabled={disabled}
             onClick={() => onChange(line.variantId, 0)}
           >
             {t("line.remove")}
@@ -170,8 +184,17 @@ function CartLineItem({ line, currency, onChange }: CartLineItemProps) {
 
 export function CartPageView({ embedded = false }: { embedded?: boolean }) {
   const t = useTranslations("cart");
-  const { view, isPending, isError, error, refetch, setQuantity } =
-    useCartView();
+
+  const {
+    view,
+    isPending,
+    isError,
+    error,
+    refetch,
+    setQuantity,
+    isMutating,
+    pendingVariantId,
+  } = useCartView();
 
   let body;
 
@@ -197,6 +220,8 @@ export function CartPageView({ embedded = false }: { embedded?: boolean }) {
               <CartLineItem
                 line={line}
                 currency={currency}
+                isUpdating={pendingVariantId === line.variantId}
+                disabled={isMutating}
                 onChange={setQuantity}
               />
             </li>
@@ -252,7 +277,9 @@ export function CartPageView({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-3xl font-bold">{t("title")}</h1>
+      <h1 className="font-display text-2xl font-bold sm:text-3xl">
+        {t("title")}
+      </h1>
       {body}
     </div>
   );

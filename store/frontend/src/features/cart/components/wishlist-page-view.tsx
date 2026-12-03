@@ -59,7 +59,7 @@ export function WishlistPageView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-display text-3xl font-bold">{t("title")}</h1>
+      <h1 className="font-display text-2xl font-bold sm:text-3xl">{t("title")}</h1>
       {body}
     </div>
   );

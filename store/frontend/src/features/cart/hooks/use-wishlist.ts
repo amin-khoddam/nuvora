@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { WishlistView } from "../api/schemas";
@@ -100,19 +99,6 @@ function useWishlistActions() {
     error: mutation.error,
     reset: mutation.reset,
   };
-}
-
-/** Header badge. Guests count locally, so it is instant and needs no request. */
-export function useWishlistCount(): number {
-  const context = useListsContext();
-  const guestCount = useGuestStore((state) => state.wishlist.length);
-
-  const { data } = useQuery({
-    ...wishlistIdsOptions(context.locale, context.isUser && context.hydrated),
-    select: (ids) => ids.length,
-  });
-
-  return context.isUser ? (data ?? 0) : guestCount;
 }
 
 /** The heart on one product card or the product page. */
