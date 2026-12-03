@@ -25,7 +25,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="container-page pt-4 sm:pt-6">
-      <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
         <aside className="sticky top-24 hidden lg:block">
           <Surface padding="sm">
             <nav aria-label={t("label")}>
@@ -40,7 +40,9 @@ export function AccountShell({ children }: { children: ReactNode }) {
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
                           linkClassName,
-                          isActive ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          isActive
+                            ? "bg-brand/10 text-brand"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground",
                         )}
                       >
                         <Icon className="size-4 shrink-0" aria-hidden />
@@ -54,13 +56,13 @@ export function AccountShell({ children }: { children: ReactNode }) {
           </Surface>
         </aside>
 
-        <nav aria-label={t("label")} className="lg:hidden">
-          <ul className="flex gap-2 overflow-x-auto pb-1">
+        <nav aria-label={t("label")} className="min-w-0 lg:hidden">
+          <ul className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-8 sm:px-8 [&::-webkit-scrollbar]:hidden">
             {accountNavItems.map(({ id, href, Icon }) => {
               const isActive = isNavItemActive(pathname, href);
 
               return (
-                <li key={id} className="shrink-0">
+                <li key={id} className="shrink-0 snap-start">
                   <Link
                     ref={isActive ? revealInList : undefined}
                     href={href}

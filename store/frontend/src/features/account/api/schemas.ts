@@ -1,10 +1,13 @@
 import { z } from "zod";
 
+export const GENDERS = ["MALE", "FEMALE", "PREFER_NOT_TO_SAY"] as const;
+export type Gender = (typeof GENDERS)[number];
+
 export const profileSchema = z.object({
   id: z.string(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
-  nationality: z.string().nullable(),
+  gender: z.enum(GENDERS).nullable(),
   birthDate: z.string().nullable(),
   phone: z.string().nullable(),
   email: z.string(),

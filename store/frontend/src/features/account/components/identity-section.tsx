@@ -7,21 +7,15 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { TextField } from "@/features/auth/components/form-fields";
 import { FormMessage } from "@/features/auth/components/form-feedback";
-import type { Country, Profile } from "../api/schemas";
+import { GENDERS, type Profile } from "../api/schemas";
 import { birthDateBounds, IDENTITY_FIELDS, identitySchema, type IdentityValues } from "../form-schemas";
 import { useAccountErrorMessage } from "../hooks/use-account-error";
 import { useUpdateIdentity } from "../hooks/use-account-queries";
 import { pickFields } from "../lib/account-errors";
-import { CountryField, usePanelFieldError } from "./form-controls";
+import { SelectField, usePanelFieldError } from "./form-controls";
 import { FormActions, InfoRows, SectionFrame } from "./section-frame";
 
-interface IdentitySectionProps {
-  profile: Profile;
-  countries: Country[] | undefined;
-  countriesError: boolean;
-}
-
-function IdentityForm({ profile, countries, countriesError, onDone }: IdentitySectionProps & { onDone: () => void }) {
+function IdentityForm({ profile, onDone }: { profile: Profile; onDone: () => void }) {
   const t = useTranslations("panel.profile");
   const fieldError = usePanelFieldError();
   const errorMessage = useAccountErrorMessage();
@@ -37,7 +31,7 @@ function IdentityForm({ profile, countries, countriesError, onDone }: IdentitySe
     defaultValues: {
       firstName: profile.firstName ?? "",
       lastName: profile.lastName ?? "",
-      nationality: profile.nationality ?? "",
+      gender: profile.gender ?? "",
       birthDate: profile.birthDate ?? "",
     },
   });
@@ -52,7 +46,7 @@ function IdentityForm({ profile, countries, countriesError, onDone }: IdentitySe
           {
             firstName: values.firstName || null,
             lastName: values.lastName || null,
-            nationality: values.nationality ? values.nationality.toUpperCase() : null,
+            gender: values.gender || null,
             birthDate: values.birthDate || null,
           },
           {
@@ -74,7 +68,6 @@ function IdentityForm({ profile, countries, countriesError, onDone }: IdentitySe
         <TextField
           label={t("fields.firstName")}
           autoComplete="given-name"
-          autoFocus
           error={fieldError(errors.firstName?.message)}
           {...register("firstName")}
         />
@@ -84,13 +77,19 @@ function IdentityForm({ profile, countries, countriesError, onDone }: IdentitySe
           error={fieldError(errors.lastName?.message)}
           {...register("lastName")}
         />
-        <CountryField
-          label={t("fields.nationality")}
-          registration={register("nationality")}
-          countries={countries}
-          isError={countriesError}
-          error={fieldError(errors.nationality?.message)}
-        />
+        <SelectField
+          label={t("fields.gender")}
+          autoComplete="sex"
+          error={fieldError(errors.gender?.message)}
+          {...register("gender")}
+        >
+          <option value="">{t("gender.select")}</option>
+          {GENDERS.map((gender) => (
+            <option key={gender} value={gender}>
+              {t(`gender.options.${gender}`)}
+            </option>
+          ))}
+        </SelectField>
         <TextField
           label={t("fields.birthDate")}
           type="date"
@@ -108,14 +107,11 @@ function IdentityForm({ profile, countries, countriesError, onDone }: IdentitySe
   );
 }
 
-export function IdentitySection({ profile, countries, countriesError }: IdentitySectionProps) {
+export function IdentitySection({ profile }: { profile: Profile }) {
   const t = useTranslations("panel.profile");
   const format = useFormatter();
   const [isEditing, setIsEditing] = useState(false);
 
-  const nationality = profile.nationality
-    ? (countries?.find((country) => country.code === profile.nationality)?.name ?? profile.nationality)
-    : null;
   // A calendar date has no time zone, so it is formatted in UTC to never shift a day.
   const birthDate = profile.birthDate
     ? format.dateTime(new Date(`${profile.birthDate}T00:00:00.000Z`), { dateStyle: "long", timeZone: "UTC" })
@@ -124,18 +120,13 @@ export function IdentitySection({ profile, countries, countriesError }: Identity
   return (
     <SectionFrame title={t("identity.title")} isEditing={isEditing} onEdit={() => setIsEditing(true)}>
       {isEditing ? (
-        <IdentityForm
-          profile={profile}
-          countries={countries}
-          countriesError={countriesError}
-          onDone={() => setIsEditing(false)}
-        />
+        <IdentityForm profile={profile} onDone={() => setIsEditing(false)} />
       ) : (
         <InfoRows
           rows={[
             { label: t("fields.firstName"), value: profile.firstName },
             { label: t("fields.lastName"), value: profile.lastName },
-            { label: t("fields.nationality"), value: nationality },
+            { label: t("fields.gender"), value: profile.gender ? t(`gender.options.${profile.gender}`) : null },
             { label: t("fields.birthDate"), value: birthDate },
           ]}
         />

@@ -3,11 +3,12 @@
 import { useId, type ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
-import type { UseFormRegisterReturn } from "react-hook-form";
-import { Field, TextField } from "@/features/auth/components/form-fields";
-import { describedBy, inputClassName } from "@/features/auth/components/form-fields";
+import { Field } from "@/features/auth/components/form-fields";
+import {
+  describedBy,
+  inputClassName,
+} from "@/features/auth/components/form-fields";
 import { cn } from "@/lib/utils";
-import type { Country } from "../api/schemas";
 import { isPanelValidationKey } from "../form-schemas";
 
 /** Translates a Zod message key into a field error string. */
@@ -27,13 +28,13 @@ interface FieldExtras {
 }
 
 export function SelectField({
-                              label,
-                              error,
-                              hint,
-                              className,
-                              children,
-                              ...select
-                            }: Omit<ComponentProps<"select">, "id"> & FieldExtras) {
+  label,
+  error,
+  hint,
+  className,
+  children,
+  ...select
+}: Omit<ComponentProps<"select">, "id"> & FieldExtras) {
   const id = useId();
 
   return (
@@ -59,13 +60,14 @@ export function SelectField({
 
 /** A text input that suggests values but accepts any text. */
 export function ComboField({
-                             label,
-                             error,
-                             hint,
-                             options,
-                             className,
-                             ...input
-                           }: Omit<ComponentProps<"input">, "id" | "list"> & FieldExtras & { options: readonly string[] }) {
+  label,
+  error,
+  hint,
+  options,
+  className,
+  ...input
+}: Omit<ComponentProps<"input">, "id" | "list"> &
+  FieldExtras & { options: readonly string[] }) {
   const id = useId();
   const listId = `${id}-options`;
 
@@ -90,59 +92,33 @@ export function ComboField({
 }
 
 export function CheckboxField({
-                                label,
-                                hint,
-                                className,
-                                ...input
-                              }: Omit<ComponentProps<"input">, "id" | "type"> & { label: string; hint?: string }) {
+  label,
+  hint,
+  className,
+  ...input
+}: Omit<ComponentProps<"input">, "id" | "type"> & {
+  label: string;
+  hint?: string;
+}) {
   const id = useId();
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="flex items-center gap-2.5 text-sm font-medium">
-        <input id={id} type="checkbox" className={cn("size-4 rounded accent-brand", className)} {...input} />
+      <label
+        htmlFor={id}
+        className="flex items-center gap-2.5 text-sm font-medium"
+      >
+        <input
+          id={id}
+          type="checkbox"
+          className={cn("size-4 rounded accent-brand", className)}
+          {...input}
+        />
         {label}
       </label>
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? (
+        <p className="text-xs text-muted-foreground">{hint}</p>
+      ) : null}
     </div>
-  );
-}
-
-interface CountryFieldProps extends FieldExtras {
-  registration: UseFormRegisterReturn;
-  countries: Country[] | undefined;
-  /** The list could not be loaded: fall back to typing the 2-letter code. */
-  isError: boolean;
-  autoComplete?: string;
-}
-
-/** A country picker, or a code input when the list is unavailable, so entering a country is always possible. */
-export function CountryField({ registration, countries, isError, label, error, hint, autoComplete }: CountryFieldProps) {
-  const t = useTranslations("panel.profile.fields");
-
-  if (isError) {
-    return (
-      <TextField
-        label={label}
-        error={error}
-        hint={t("countryCodeManual")}
-        maxLength={2}
-        autoCapitalize="characters"
-        autoComplete={autoComplete}
-        dir="ltr"
-        {...registration}
-      />
-    );
-  }
-
-  return (
-    <SelectField label={label} error={error} hint={hint} autoComplete={autoComplete} disabled={!countries} {...registration}>
-      <option value="">{countries ? t("selectCountry") : t("loadingCountries")}</option>
-      {countries?.map((country) => (
-        <option key={country.code} value={country.code}>
-          {country.name}
-        </option>
-      ))}
-    </SelectField>
   );
 }

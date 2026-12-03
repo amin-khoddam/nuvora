@@ -10,6 +10,7 @@ import {
   type Country,
   type Profile,
 } from "./schemas";
+import type { Gender } from './schemas';
 
 const BASE = "/account";
 
@@ -17,7 +18,7 @@ const BASE = "/account";
 export interface IdentityInput {
   firstName: string | null;
   lastName: string | null;
-  nationality: string | null;
+  gender: Gender | null;
   birthDate: string | null;
 }
 

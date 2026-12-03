@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { addressSchema, birthDateBounds, identitySchema, isValidBirthDate, phoneSchema } from "./form-schemas";
+import {
+  addressSchema,
+  birthDateBounds,
+  identitySchema,
+  isValidBirthDate,
+  phoneSchema,
+} from "./form-schemas";
 
 const NOW = new Date("2026-11-22T12:00:00.000Z");
 
 describe("birth date", () => {
   it("computes the bounds", () => {
-    expect(birthDateBounds(NOW)).toEqual({ min: "1906-11-22", max: "2026-11-22" });
+    expect(birthDateBounds(NOW)).toEqual({
+      min: "1906-11-22",
+      max: "2026-11-22",
+    });
   });
 
   it.each([
@@ -22,44 +31,107 @@ describe("birth date", () => {
 });
 
 describe("identitySchema", () => {
-  const base = { firstName: "Amin", lastName: "", nationality: "IR", birthDate: "1990-04-21" };
+  const base = {
+    firstName: "Amin",
+    lastName: "",
+    gender: "",
+    birthDate: "1990-04-21",
+  };
 
   it("accepts empty optional fields and names in other scripts", () => {
-    expect(identitySchema.safeParse({ firstName: "", lastName: "", nationality: "", birthDate: "" }).success).toBe(true);
-    expect(identitySchema.safeParse({ ...base, firstName: "امین" }).success).toBe(true);
+    expect(
+      identitySchema.safeParse({
+        firstName: "",
+        lastName: "",
+        gender: "",
+        birthDate: "",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      identitySchema.safeParse({
+        ...base,
+        firstName: "امین",
+      }).success,
+    ).toBe(true);
   });
 
-  it.each([{ firstName: "Amin1" }, { nationality: "IRN" }, { birthDate: "2999-01-01" }, { lastName: "x".repeat(101) }])(
-    "rejects %j",
-    (override) => {
-      expect(identitySchema.safeParse({ ...base, ...override }).success).toBe(false);
-    },
-  );
+  it("accepts PREFER_NOT_TO_SAY as gender", () => {
+    expect(
+      identitySchema.safeParse({
+        ...base,
+        gender: "PREFER_NOT_TO_SAY",
+      }).success,
+    ).toBe(true);
+  });
+
+  it.each([
+    { firstName: "Amin1" },
+    { gender: "OTHER" },
+    { gender: "male" },
+    { birthDate: "2999-01-01" },
+    { lastName: "x".repeat(101) },
+  ])("rejects %j", (override) => {
+    expect(
+      identitySchema.safeParse({ ...base, ...override }).success,
+    ).toBe(false);
+  });
 });
 
 describe("phoneSchema", () => {
-  it("needs a country code, or nothing", () => {
-    expect(phoneSchema.safeParse({ phone: "+98 912 123 4567" }).success).toBe(true);
+  it("accepts a valid E.164 number or nothing", () => {
+    expect(
+      phoneSchema.safeParse({ phone: "+989104590384" }).success,
+    ).toBe(true);
+
+    expect(
+      phoneSchema.safeParse({ phone: "+442079460958" }).success,
+    ).toBe(true);
+
     expect(phoneSchema.safeParse({ phone: "" }).success).toBe(true);
-    expect(phoneSchema.safeParse({ phone: "09121234567" }).success).toBe(false);
-    expect(phoneSchema.safeParse({ phone: "+12" }).success).toBe(false);
+  });
+
+  it.each([
+    "09121234567",
+    "+12",
+    "+98910",
+    "+989104590384x",
+    "abc",
+  ])("rejects %j", (phone) => {
+    expect(phoneSchema.safeParse({ phone }).success).toBe(false);
   });
 });
 
 describe("addressSchema", () => {
   const address = {
-    label: "Home", firstName: "Amin", lastName: "Khoddam", phone: "09121234567", country: "IR",
-    region: "Tehran", city: "Tehran", street: "Valiasr St., No. 12", postalCode: "", plate: "", unit: "", isDefault: false,
+    label: "Home",
+    firstName: "Amin",
+    lastName: "Khoddam",
+    phone: "+989121234567",
+    country: "IR",
+    region: "Tehran",
+    city: "Tehran",
+    street: "Valiasr St., No. 12",
+    postalCode: "",
+    plate: "",
+    unit: "",
+    isDefault: false,
   };
 
   it("accepts a valid address with optional fields empty", () => {
     expect(addressSchema.safeParse(address).success).toBe(true);
   });
 
-  it.each([{ label: "" }, { phone: "12" }, { country: "" }, { country: "IRN" }, { street: "x" }, { city: "" }])(
-    "rejects %j",
-    (override) => {
-      expect(addressSchema.safeParse({ ...address, ...override }).success).toBe(false);
-    },
-  );
+  it.each([
+    { label: "" },
+    { phone: "12" },
+    { country: "" },
+    { country: "IRN" },
+    { street: "x" },
+    { city: "" },
+  ])("rejects %j", (override) => {
+    expect(
+      addressSchema.safeParse({ ...address, ...override }).success,
+    ).toBe(false);
+  });
 });

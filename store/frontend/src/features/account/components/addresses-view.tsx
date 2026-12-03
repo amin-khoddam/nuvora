@@ -12,7 +12,12 @@ import { QueryError } from "@/features/shop/components/query-feedback";
 import type { Address } from "../api/schemas";
 import { MAX_ADDRESSES } from "../constants";
 import { useAccountErrorMessage } from "../hooks/use-account-error";
-import { useAddresses, useCountries, useDeleteAddress, useSetDefaultAddress } from "../hooks/use-account-queries";
+import {
+  useAddresses,
+  useCountries,
+  useDeleteAddress,
+  useSetDefaultAddress,
+} from "../hooks/use-account-queries";
 import { AddressCard } from "./address-card";
 import { AddressFormDialog } from "./address-form-dialog";
 
@@ -24,7 +29,13 @@ interface FormTarget {
 export function AddressesView() {
   const t = useTranslations("panel.addresses");
   const errorMessage = useAccountErrorMessage();
-  const { data: addresses, isPending, isError, error, refetch } = useAddresses();
+  const {
+    data: addresses,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useAddresses();
   const countries = useCountries();
   const remove = useDeleteAddress();
   const setDefault = useSetDefaultAddress();
@@ -33,7 +44,8 @@ export function AddressesView() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<Address | null>(null);
 
-  const countryName = (code: string) => countries.data?.find((country) => country.code === code)?.name ?? code;
+  const countryName = (code: string) =>
+    countries.data?.find((country) => country.code === code)?.name ?? code;
   const isFull = (addresses?.length ?? 0) >= MAX_ADDRESSES;
 
   function openForm(address: Address | null) {
@@ -42,6 +54,7 @@ export function AddressesView() {
   }
 
   let body;
+
   if (isPending) {
     body = (
       <ul aria-hidden className="grid gap-4 sm:grid-cols-2">
@@ -58,9 +71,17 @@ export function AddressesView() {
     body = (
       <Surface className="flex flex-col items-center gap-3 py-14 text-center">
         <MapPin className="size-10 text-muted-foreground" aria-hidden />
-        <h2 className="font-display text-xl font-semibold">{t("empty.title")}</h2>
-        <p className="max-w-sm text-sm text-muted-foreground">{t("empty.description")}</p>
-        <Button size="xl" className="mt-2 rounded-full" onClick={() => openForm(null)}>
+        <h2 className="font-display text-xl font-semibold">
+          {t("empty.title")}
+        </h2>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          {t("empty.description")}
+        </p>
+        <Button
+          size="xl"
+          className="mt-2 rounded-full"
+          onClick={() => openForm(null)}
+        >
           <Plus data-icon="inline-start" aria-hidden />
           {t("add")}
         </Button>
@@ -80,7 +101,8 @@ export function AddressesView() {
               onMakeDefault={() =>
                 setDefault.mutate(address.id, {
                   onSuccess: () => toast.success(t("defaultSet")),
-                  onError: (failure) => toast.error(errorMessage(failure)),
+                  onError: (failure) =>
+                    toast.error(errorMessage(failure)),
                 })
               }
             />
@@ -93,15 +115,28 @@ export function AddressesView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-bold">{t("title")}</h1>
+        <h1 className="font-display text-2xl font-bold sm:text-3xl">
+          {t("title")}
+        </h1>
+
         {addresses && addresses.length > 0 ? (
-          <Button className="rounded-full" size="lg" disabled={isFull} onClick={() => openForm(null)}>
+          <Button
+            className="rounded-full max-sm:w-full"
+            size="lg"
+            disabled={isFull}
+            onClick={() => openForm(null)}
+          >
             <Plus data-icon="inline-start" aria-hidden />
             {t("add")}
           </Button>
         ) : null}
       </div>
-      {isFull ? <p className="text-sm text-muted-foreground">{t("limitReached", { max: MAX_ADDRESSES })}</p> : null}
+
+      {isFull ? (
+        <p className="text-sm text-muted-foreground">
+          {t("limitReached", { max: MAX_ADDRESSES })}
+        </p>
+      ) : null}
 
       {body}
 
@@ -120,12 +155,15 @@ export function AddressesView() {
         open={deleting !== null}
         onOpenChange={(open) => (open ? undefined : setDeleting(null))}
         title={t("delete.title")}
-        description={t("delete.description", { label: deleting?.label ?? "" })}
+        description={t("delete.description", {
+          label: deleting?.label ?? "",
+        })}
         confirmLabel={t("delete.confirm")}
         cancelLabel={t("cancel")}
         isPending={remove.isPending}
         onConfirm={() => {
           if (!deleting) return;
+
           remove.mutate(deleting.id, {
             onSuccess: () => {
               toast.success(t("deleted"));

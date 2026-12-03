@@ -2,18 +2,31 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { PhoneField } from "./phone-field";
+import { CountryField } from "./country-field";
 import { TextField } from "@/features/auth/components/form-fields";
-import { FormMessage, SubmitButton } from "@/features/auth/components/form-feedback";
+import {
+  FormMessage,
+  SubmitButton,
+} from "@/features/auth/components/form-feedback";
 import type { Address, Country } from "../api/schemas";
-import { ADDRESS_FIELDS, addressSchema, type AddressValues } from "../form-schemas";
+import {
+  ADDRESS_FIELDS,
+  addressSchema,
+  type AddressValues,
+} from "../form-schemas";
 import { useAccountErrorMessage } from "../hooks/use-account-error";
 import { useSaveAddress } from "../hooks/use-account-queries";
 import { pickFields } from "../lib/account-errors";
-import { CheckboxField, ComboField, CountryField, usePanelFieldError } from "./form-controls";
+import {
+  CheckboxField,
+  ComboField,
+  usePanelFieldError,
+} from "./form-controls";
 
 interface AddressFormProps {
   /** `null` adds a new address. */
@@ -25,7 +38,13 @@ interface AddressFormProps {
   onClose: () => void;
 }
 
-function AddressForm({ address, countries, countriesError, isFirst, onClose }: AddressFormProps) {
+function AddressForm({
+                       address,
+                       countries,
+                       countriesError,
+                       isFirst,
+                       onClose,
+                     }: AddressFormProps) {
   const t = useTranslations("panel.addresses");
   const tFields = useTranslations("panel.addresses.fields");
   const fieldError = usePanelFieldError();
@@ -36,6 +55,7 @@ function AddressForm({ address, countries, countriesError, isFirst, onClose }: A
 
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors },
@@ -63,8 +83,15 @@ function AddressForm({ address, countries, countriesError, isFirst, onClose }: A
       className="flex flex-col gap-6"
       onSubmit={handleSubmit((values) => {
         if (save.isPending) return;
+
         save.mutate(
-          { id: address?.id ?? null, input: { ...values, country: values.country.toUpperCase() } },
+          {
+            id: address?.id ?? null,
+            input: {
+              ...values,
+              country: values.country.toUpperCase(),
+            },
+          },
           {
             onSuccess: () => {
               toast.success(t("saved"));
@@ -72,17 +99,27 @@ function AddressForm({ address, countries, countriesError, isFirst, onClose }: A
             },
             // The dialog stays open and everything typed is kept.
             onError: (error) => {
-              for (const field of pickFields(error, ADDRESS_FIELDS)) setError(field, { message: "serverInvalid" });
+              for (const field of pickFields(error, ADDRESS_FIELDS)) {
+                setError(field, { message: "serverInvalid" });
+              }
             },
           },
         );
       })}
     >
-      {save.isError ? <FormMessage tone="error">{errorMessage(save.error)}</FormMessage> : null}
+      {save.isError ? (
+        <FormMessage tone="error">
+          {errorMessage(save.error)}
+        </FormMessage>
+      ) : null}
 
       <ComboField
         label={tFields("label")}
-        options={[t("labelSuggestions.home"), t("labelSuggestions.work"), t("labelSuggestions.other")]}
+        options={[
+          t("labelSuggestions.home"),
+          t("labelSuggestions.work"),
+          t("labelSuggestions.other"),
+        ]}
         maxLength={50}
         autoFocus
         error={fieldError(errors.label?.message)}
@@ -90,7 +127,10 @@ function AddressForm({ address, countries, countriesError, isFirst, onClose }: A
       />
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-1 text-sm font-semibold">{t("sections.recipient")}</legend>
+        <legend className="mb-1 text-sm font-semibold">
+          {t("sections.recipient")}
+        </legend>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label={tFields("firstName")}
@@ -98,6 +138,7 @@ function AddressForm({ address, countries, countriesError, isFirst, onClose }: A
             error={fieldError(errors.firstName?.message)}
             {...register("firstName")}
           />
+
           <TextField
             label={tFields("lastName")}
             autoComplete="shipping family-name"
@@ -105,28 +146,47 @@ function AddressForm({ address, countries, countriesError, isFirst, onClose }: A
             {...register("lastName")}
           />
         </div>
-        <TextField
-          label={tFields("phone")}
-          type="tel"
-          inputMode="tel"
-          autoComplete="shipping tel"
-          dir="ltr"
-          hint={t("phoneHint")}
-          error={fieldError(errors.phone?.message)}
-          {...register("phone")}
+
+        <Controller
+          control={control}
+          name="phone"
+          render={({ field }) => (
+            <PhoneField
+              label={tFields("phone")}
+              autoComplete="shipping tel"
+              hint={t("phoneHint")}
+              error={fieldError(errors.phone?.message)}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              name={field.name}
+            />
+          )}
         />
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-1 text-sm font-semibold">{t("sections.location")}</legend>
-        <CountryField
-          label={tFields("country")}
-          registration={register("country")}
-          countries={countries}
-          isError={countriesError}
-          autoComplete="shipping country"
-          error={fieldError(errors.country?.message)}
+        <legend className="mb-1 text-sm font-semibold">
+          {t("sections.location")}
+        </legend>
+
+        <Controller
+          control={control}
+          name="country"
+          render={({ field }) => (
+            <CountryField
+              label={tFields("country")}
+              autoComplete="shipping country"
+              countries={countriesError ? undefined : countries}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              name={field.name}
+              error={fieldError(errors.country?.message)}
+            />
+          )}
         />
+
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label={tFields("region")}
@@ -134,6 +194,7 @@ function AddressForm({ address, countries, countriesError, isFirst, onClose }: A
             error={fieldError(errors.region?.message)}
             {...register("region")}
           />
+
           <TextField
             label={tFields("city")}
             autoComplete="shipping address-level2"
@@ -144,13 +205,17 @@ function AddressForm({ address, countries, countriesError, isFirst, onClose }: A
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-1 text-sm font-semibold">{t("sections.details")}</legend>
+        <legend className="mb-1 text-sm font-semibold">
+          {t("sections.details")}
+        </legend>
+
         <TextField
           label={tFields("street")}
           autoComplete="shipping street-address"
           error={fieldError(errors.street?.message)}
           {...register("street")}
         />
+
         <div className="grid gap-4 sm:grid-cols-3">
           <TextField
             label={optional(tFields("postalCode"))}
@@ -159,12 +224,14 @@ function AddressForm({ address, countries, countriesError, isFirst, onClose }: A
             error={fieldError(errors.postalCode?.message)}
             {...register("postalCode")}
           />
+
           <TextField
             label={optional(tFields("plate"))}
             dir="ltr"
             error={fieldError(errors.plate?.message)}
             {...register("plate")}
           />
+
           <TextField
             label={optional(tFields("unit"))}
             dir="ltr"
@@ -182,11 +249,21 @@ function AddressForm({ address, countries, countriesError, isFirst, onClose }: A
       />
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="outline" size="lg" className="rounded-full" disabled={save.isPending} onClick={onClose}>
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="rounded-full"
+          disabled={save.isPending}
+          onClick={onClose}
+        >
           {t("cancel")}
         </Button>
+
         <div className="sm:min-w-40">
-          <SubmitButton isPending={save.isPending}>{t("save")}</SubmitButton>
+          <SubmitButton isPending={save.isPending}>
+            {t("save")}
+          </SubmitButton>
         </div>
       </div>
     </form>
@@ -198,7 +275,11 @@ interface AddressFormDialogProps extends Omit<AddressFormProps, "onClose"> {
   onOpenChange: (open: boolean) => void;
 }
 
-export function AddressFormDialog({ open, onOpenChange, ...form }: AddressFormDialogProps) {
+export function AddressFormDialog({
+                                    open,
+                                    onOpenChange,
+                                    ...form
+                                  }: AddressFormDialogProps) {
   const t = useTranslations("panel.addresses");
 
   return (
