@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Brand } from "./brand";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
-import { AccountLink, CartLink, WishlistLink } from "./user-actions";
+import { AccountLink, CartLink } from "./user-actions";
 
 /**
  * Below `lg` the header is only the brand and the search field; everything
@@ -33,7 +33,6 @@ export function SiteHeader() {
             <div className="ms-auto hidden items-center gap-1.5 lg:flex">
               <div className="flex items-center gap-0.5 rounded-full border border-border/70 p-0.5">
                 <AccountLink />
-                <WishlistLink />
                 <CartLink />
               </div>
 

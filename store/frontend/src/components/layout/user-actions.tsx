@@ -2,12 +2,11 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Heart, ShoppingCart, User } from "lucide-react";
+import { ShoppingCart, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { authRoutes } from "@/features/auth/routes";
 import { useCartBadgeCount } from "@/features/cart/hooks/use-cart";
-import { useWishlistCount } from "@/features/cart/hooks/use-wishlist";
 import { shopRoutes } from "@/config/shop";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -50,18 +49,6 @@ export function AccountLink({
   return (
     <IconLink href={authRoutes.login} label={t("signIn")} className={className}>
       <User />
-    </IconLink>
-  );
-}
-
-export function WishlistLink({ className }: UserActionProps) {
-  const t = useTranslations("shop.nav");
-  const count = useWishlistCount();
-
-  return (
-    <IconLink href={shopRoutes.wishlist} label={t("wishlist")} className={className}>
-      <Heart />
-      <CountBadge count={count} />
     </IconLink>
   );
 }
