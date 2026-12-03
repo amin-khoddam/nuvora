@@ -17,15 +17,28 @@ interface RowProps {
   onAction: () => void;
 }
 
-function SecurityRow({ Icon, title, description, action, onAction }: RowProps) {
+function SecurityRow({
+                       Icon,
+                       title,
+                       description,
+                       action,
+                       onAction,
+                     }: RowProps) {
   return (
     <li className="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
       <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0 flex-1">
         <h2 className="text-sm font-semibold">{title}</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {description}
+        </p>
       </div>
-      <Button variant="outline" size="lg" className="rounded-full" onClick={onAction}>
+      <Button
+        variant="outline"
+        size="lg"
+        className="rounded-full max-sm:w-full"
+        onClick={onAction}
+      >
         {action}
       </Button>
     </li>
@@ -40,9 +53,11 @@ export function SecurityView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-3xl font-bold">{t("title")}</h1>
+      <h1 className="font-display text-2xl font-bold sm:text-3xl">
+        {t("title")}
+      </h1>
 
-      <Surface padding="lg">
+      <Surface padding="md">
         <ul className="divide-y divide-border/70">
           <SecurityRow
             Icon={KeyRound}
@@ -61,21 +76,42 @@ export function SecurityView() {
         </ul>
       </Surface>
 
-      <Surface padding="lg" className="flex flex-wrap items-center gap-4 border-destructive/30">
+      <Surface
+        padding="md"
+        className="flex flex-wrap items-center gap-4 border-destructive/30"
+      >
         <Trash2 className="size-5 shrink-0 text-destructive" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-destructive">{t("delete.title")}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{t("delete.description")}</p>
+          <h2 className="text-sm font-semibold text-destructive">
+            {t("delete.title")}
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {t("delete.description")}
+          </p>
         </div>
-        <Button variant="destructive" size="lg" className="rounded-full" onClick={() => setIsDeleteOpen(true)}>
+        <Button
+          variant="destructive"
+          size="lg"
+          className="rounded-full max-sm:w-full"
+          onClick={() => setIsDeleteOpen(true)}
+        >
           {t("delete.action")}
         </Button>
       </Surface>
 
       {/* None of these is inside a <form>. */}
-      <PasswordDialog open={isPasswordOpen} onOpenChange={setIsPasswordOpen} />
-      <DevicesDialog open={isDevicesOpen} onOpenChange={setIsDevicesOpen} />
-      <DeleteAccountDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen} />
+      <PasswordDialog
+        open={isPasswordOpen}
+        onOpenChange={setIsPasswordOpen}
+      />
+      <DevicesDialog
+        open={isDevicesOpen}
+        onOpenChange={setIsDevicesOpen}
+      />
+      <DeleteAccountDialog
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+      />
     </div>
   );
 }

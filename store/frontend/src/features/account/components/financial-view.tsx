@@ -10,7 +10,7 @@ export function FinancialView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-display text-3xl font-bold">{t("title")}</h1>
+      <h1 className="font-display text-2xl font-bold sm:text-3xl">{t("title")}</h1>
       <Surface className="flex flex-col items-center gap-3 py-14 text-center">
         <Wallet className="size-10 text-muted-foreground" aria-hidden />
         <h2 className="font-display text-xl font-semibold">{t("empty.title")}</h2>
