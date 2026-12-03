@@ -9,6 +9,8 @@ const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\s'’.-]*$/u;
 const name = (field: string) =>
   z.string().trim().min(1).max(100).regex(NAME_PATTERN, `${field} contains characters that are not allowed`);
 
+export const GENDERS = ['MALE', 'FEMALE', 'PREFER_NOT_TO_SAY'] as const;
+
 const country = z
   .string()
   .trim()
@@ -54,7 +56,7 @@ const optionalText = (max: number) =>
 export const updateIdentitySchema = z.strictObject({
   firstName: name('firstName').nullable().optional(),
   lastName: name('lastName').nullable().optional(),
-  nationality: country.nullable().optional(),
+  gender: z.enum(GENDERS).nullable().optional(),
   birthDate: birthDate.nullable().optional(),
 });
 export type UpdateIdentityDto = z.output<typeof updateIdentitySchema>;

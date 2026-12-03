@@ -58,7 +58,7 @@ export class AccountDeletionService {
           name: null,
           firstName: null,
           lastName: null,
-          nationality: null,
+          gender: null,
           birthDate: null,
           phone: null,
           emailVerifiedAt: null,

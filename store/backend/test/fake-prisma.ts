@@ -1,4 +1,3 @@
-
 import { Prisma } from '../src/generated/prisma/client.js';
 
 export type Row = Record<string, unknown>;
@@ -208,7 +207,7 @@ export class FakePrisma {
         name: null,
         firstName: null,
         lastName: null,
-        nationality: null,
+        gender: null,
         birthDate: null,
         phone: null,
         deletedAt: null,

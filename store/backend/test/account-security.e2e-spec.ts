@@ -1,4 +1,3 @@
-
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AccountController } from '../src/account/account.controller.js';
 import { AccountDeletionService } from '../src/account/account-deletion.service.js';
@@ -269,7 +268,7 @@ describe('Account deletion (e2e)', () => {
       firstName: 'Victim',
       lastName: 'Person',
       phone: '+989121234567',
-      nationality: 'IR',
+      gender: 'MALE',
       birthDate: new Date('1990-01-01'),
     });
     await h.db.address.create({ data: { userId: user.id, street: 'Secret street 1' } });
@@ -293,7 +292,7 @@ describe('Account deletion (e2e)', () => {
       firstName: null,
       lastName: null,
       phone: null,
-      nationality: null,
+      gender: null,
       birthDate: null,
       emailVerifiedAt: null,
     });

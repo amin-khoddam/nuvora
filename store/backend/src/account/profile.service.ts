@@ -27,7 +27,7 @@ export class ProfileService {
         data: {
           ...(dto.firstName !== undefined && { firstName: dto.firstName }),
           ...(dto.lastName !== undefined && { lastName: dto.lastName }),
-          ...(dto.nationality !== undefined && { nationality: dto.nationality }),
+          ...(dto.gender !== undefined && { gender: dto.gender }),
           ...(dto.birthDate !== undefined && {
             birthDate: dto.birthDate === null ? null : new Date(`${dto.birthDate}T00:00:00.000Z`),
           }),
