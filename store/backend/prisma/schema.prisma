@@ -243,6 +243,9 @@ model ProductVariant {
   sortOrder         Int           @default(0)
 
   cartItems CartItem[]
+  reservedQty       Int           @default(0)
+  stockReservations StockReservation[]
+  orderItems        OrderItem[]
 
   @@unique([productSellerId, colorKey])
 }
@@ -305,6 +308,9 @@ model User {
   updatedAt         DateTime   @updatedAt
   deletedAt         DateTime?
   emailChangeTokens EmailChangeToken[]
+  wallet            Wallet?
+  orders            Order[]
+  payments          Payment[]
 
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
@@ -452,4 +458,273 @@ enum Gender {
   MALE
   FEMALE
   PREFER_NOT_TO_SAY
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAYMENT_PROCESSING
+  PAID
+  PAYMENT_FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentPurpose {
+  ORDER
+  WALLET_TOPUP
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CONFIRMED
+  RELEASED
+}
+
+enum WalletTransactionType {
+  TOPUP_CREDIT
+  ORDER_HOLD
+  ORDER_CAPTURE
+  ORDER_RELEASE
+  ORDER_REFUND
+}
+
+enum DeliverySlot {
+  /// 09:00 - 15:00
+  MORNING
+  /// 15:00 - 21:00
+  EVENING
+}
+
+/// One wallet per user, always in USD cents. `balance - heldBalance` is spendable.
+model Wallet {
+  id           String              @id @default(cuid())
+  userId       String              @unique
+  user         User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// USD cents.
+  balance      BigInt              @default(0)
+  /// USD cents reserved for orders that are still paying.
+  heldBalance  BigInt              @default(0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  transactions WalletTransaction[]
+}
+
+/// Append-only ledger. Never updated or deleted (enforced by a trigger).
+model WalletTransaction {
+  id                  String                @id @default(cuid())
+  walletId            String
+  wallet              Wallet                @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  type                WalletTransactionType
+  /// Always positive; the type gives the direction.
+  amountUsdCents      BigInt
+  balanceAfter        BigInt
+  heldAfter           BigInt
+  /// What the user originally paid or was charged, before conversion (top-ups only).
+  originalAmountMinor BigInt?
+  originalCurrency    String?               @db.VarChar(3)
+  /// Units of `originalCurrency` per 1 USD at that moment.
+  fxRate              Decimal?              @db.Decimal(20, 6)
+  fxRateAt            DateTime?
+  orderId             String?
+  order               Order?                @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  paymentId           String?
+  payment             Payment?              @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  createdAt           DateTime              @default(now())
+
+  @@index([walletId, createdAt(sort: Desc)])
+  @@index([orderId])
+  @@index([paymentId])
+}
+
+model Coupon {
+  id                  String    @id @default(cuid())
+  /// Upper-case letters and digits.
+  code                String    @unique @db.VarChar(32)
+  percentOff          Int
+  /// Optional cap on the discount, in USD cents.
+  maxDiscountUsdCents BigInt?
+  isActive            Boolean   @default(true)
+  startsAt            DateTime?
+  endsAt              DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+/// Optional capacity per delivery day and slot. No row means unlimited.
+model DeliverySlotCapacity {
+  date     DateTime     @db.Date
+  slot     DeliverySlot
+  /// null = unlimited.
+  capacity Int?
+  booked   Int          @default(0)
+
+  @@id([date, slot])
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status         OrderStatus @default(PENDING_PAYMENT)
+  /// Sent by the client for each attempt; a repeat returns the same order.
+  idempotencyKey String      @db.VarChar(64)
+
+  /// What the user saw. Money below is USD cents; these only reproduce the display.
+  displayCurrency String   @db.VarChar(3)
+  fxRate          Decimal  @db.Decimal(20, 6)
+  fxRateAt        DateTime
+
+  subtotalUsdCents BigInt
+  shippingUsdCents BigInt
+  discountUsdCents BigInt
+  totalUsdCents    BigInt
+  walletUsdCents   BigInt
+  gatewayUsdCents  BigInt
+
+  couponCode    String? @db.VarChar(32)
+  couponPercent Int?
+
+  /// Delivery address as it was at checkout. The address row may change or disappear later.
+  sourceAddressId String?
+  shipLabel       String  @db.VarChar(50)
+  shipFirstName   String  @db.VarChar(100)
+  shipLastName    String  @db.VarChar(100)
+  shipPhone       String  @db.VarChar(20)
+  shipCountry     String  @db.VarChar(2)
+  shipRegion      String  @db.VarChar(100)
+  shipCity        String  @db.VarChar(100)
+  shipStreet      String  @db.VarChar(300)
+  shipPostalCode  String? @db.VarChar(20)
+  shipPlate       String? @db.VarChar(20)
+  shipUnit        String? @db.VarChar(20)
+
+  deliveryDate DateTime     @db.Date
+  deliverySlot DeliverySlot
+
+  expiresAt DateTime
+  paidAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  items               OrderItem[]
+  payments            Payment[]
+  stockReservations   StockReservation[]
+  deliveryReservation DeliveryReservation?
+  walletTransactions  WalletTransaction[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+}
+
+/// A purchased line. Everything shown later is copied here at checkout.
+model OrderItem {
+  id                String          @id @default(cuid())
+  orderId           String
+  order             Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  /// null once the variant has been removed from the catalog.
+  variantId         String?
+  variant           ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productId         String
+  productSlug       String
+  productNameEn     String
+  productNameFa     String
+  imageUrl          String
+  colorNameEn       String
+  colorNameFa       String
+  colorHex          String          @db.VarChar(7)
+  sellerSlug        String
+  sellerNameEn      String
+  sellerNameFa      String
+  unitPriceUsdCents BigInt
+  quantity          Int
+  lineTotalUsdCents BigInt
+
+  @@index([orderId])
+  @@index([variantId])
+}
+
+model Payment {
+  id                  String         @id @default(cuid())
+  userId              String
+  user                User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  purpose             PaymentPurpose
+  /// Set for order payments; null for wallet top-ups.
+  orderId             String?
+  order               Order?         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  status              PaymentStatus  @default(PENDING)
+  provider            String         @db.VarChar(20)
+  amountUsdCents      BigInt
+  /// The amount in the user's currency, in that currency's smallest unit, fixed at creation.
+  originalAmountMinor BigInt
+  originalCurrency    String         @db.VarChar(3)
+  /// Units of `originalCurrency` per 1 USD, fixed at creation.
+  fxRate              Decimal        @db.Decimal(20, 6)
+  fxRateAt            DateTime
+  /// The gateway's reference for this attempt. Unique.
+  authority           String         @unique @db.VarChar(64)
+  gatewayRef          String?        @db.VarChar(64)
+  verifiedAt          DateTime?
+  expiresAt           DateTime
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  events             PaymentEvent[]
+  walletTransactions WalletTransaction[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([orderId])
+  @@index([status, createdAt])
+}
+
+/// Audit of gateway callbacks. Stores a hash of the payload, never card or secret data.
+model PaymentEvent {
+  id          String   @id @default(cuid())
+  paymentId   String
+  payment     Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  kind        String   @db.VarChar(40)
+  payloadHash String   @db.VarChar(64)
+  createdAt   DateTime @default(now())
+
+  @@index([paymentId, createdAt])
+}
+
+model StockReservation {
+  id        String            @id @default(cuid())
+  orderId   String
+  order     Order             @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  variantId String
+  variant   ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity  Int
+  status    ReservationStatus @default(ACTIVE)
+  expiresAt DateTime
+  createdAt DateTime          @default(now())
+
+  @@unique([orderId, variantId])
+  @@index([status, expiresAt])
+  @@index([variantId])
+}
+
+model DeliveryReservation {
+  id        String            @id @default(cuid())
+  orderId   String            @unique
+  order     Order             @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  date      DateTime          @db.Date
+  slot      DeliverySlot
+  /// True when `booked` was incremented (a capacity row existed). Release only decrements counted rows.
+  counted   Boolean
+  status    ReservationStatus @default(ACTIVE)
+  expiresAt DateTime
+  createdAt DateTime          @default(now())
+
+  @@index([status, expiresAt])
 }
