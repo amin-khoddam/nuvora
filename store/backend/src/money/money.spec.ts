@@ -95,8 +95,8 @@ describe('minorToUsdCents (divides by the rate)', () => {
   });
 
   it('handles the largest accepted amount without losing digits', () => {
-    // 999999999999.9999 USD: 16 digits stay exact as a BigInt.
-    expect(minorToUsdCents(9_999_999_999_999_999n, '1', 4)).toBe(99_999_999_999_999n);
+    // 999999999999.9999 USD is 99999999999999.99 cents, which rounds half up to 10^14.
+    expect(minorToUsdCents(9_999_999_999_999_999n, '1', 4)).toBe(100_000_000_000_000n);
   });
 });
 
