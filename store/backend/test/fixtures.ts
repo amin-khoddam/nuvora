@@ -94,3 +94,30 @@ export async function createVariant(
   });
   return variant.id;
 }
+
+/**
+ * Transaction limits for tests against a remote database whose round trips take seconds.
+ * Contention is still real; only the clock is relaxed, so a slow network cannot look like a failure.
+ */
+export const SLOW_DB_TX_OPTIONS = { maxWait: 60_000, timeout: 60_000 } as const;
+
+/** One readable line per outcome: "ok", or "<code or name>: <message>" for a failure. Shows what really went wrong. */
+export function summarize(results: readonly PromiseSettledResult<unknown>[]): string[] {
+  return results.map((result) => {
+    if (result.status === 'fulfilled') return 'ok';
+    const reason: unknown = result.reason;
+    if (reason instanceof Error) return `${(reason as Error & { code?: string }).code ?? reason.name}: ${reason.message}`;
+    return String(reason);
+  });
+}
+
+/** Opens `connections` database connections at once, so the first concurrent test does not pay for connecting. */
+export async function warmUp(prisma: PrismaClient, connections = 12): Promise<void> {
+  await Promise.all(
+    Array.from({ length: connections }, () =>
+      prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT 1 AS ok FROM pg_sleep(0.3)`;
+      }, SLOW_DB_TX_OPTIONS),
+    ),
+  );
+}
