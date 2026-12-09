@@ -62,8 +62,18 @@ export async function connectTestDatabase(maxConnections = 20): Promise<PrismaCl
   return prisma;
 }
 
-/** Wipes everything reachable from users. Only clients created by `connectTestDatabase` are accepted. `TRUNCATE` does not fire row triggers. */
+/**
+ * Empties every table of the test database (except Prisma's own migration history), including tables that
+ * no foreign key links to a user, such as delivery capacity or the catalog. Only clients created by
+ * `connectTestDatabase` are accepted. `TRUNCATE` does not fire row triggers.
+ */
 export async function resetDatabase(prisma: PrismaClient): Promise<void> {
   if (!verified.has(prisma)) throw new Error('resetDatabase only accepts a client from connectTestDatabase()');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "User" CASCADE');
+
+  const tables = await prisma.$queryRaw<{ tablename: string }[]>`
+    SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
+  if (tables.length === 0) return;
+
+  const list = tables.map(({ tablename }) => `"${tablename.replaceAll('"', '""')}"`).join(', ');
+  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} CASCADE`);
 }
