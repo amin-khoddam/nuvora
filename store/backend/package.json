@@ -23,7 +23,8 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:seed": "prisma db seed",
     "db:seed-admin": "tsx prisma/seed-admin.ts",
-    "test:int": "vitest run --config ./vitest.config.integration.ts"
+    "test:int": "vitest run --config ./vitest.config.integration.ts",
+    "db:seed-coupons": "tsx prisma/seed-coupons.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
