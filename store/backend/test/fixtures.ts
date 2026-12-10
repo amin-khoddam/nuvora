@@ -53,7 +53,7 @@ export async function createOrder(
 export async function createVariant(
   prisma: PrismaClient,
   stock: number,
-  options: { published?: boolean } = {},
+  options: { published?: boolean; priceUsd?: string } = {},
 ): Promise<string> {
   const id = next();
   const category = await prisma.category.create({
@@ -73,7 +73,7 @@ export async function createVariant(
       highlightsFa: [],
       imageUrl: 'https://cdn.test/p.png',
       categoryId: category.id,
-      priceUsd: '10',
+      priceUsd: options.priceUsd ?? '10',
       rating: '4.5',
       isPublished: options.published ?? true,
     },
@@ -88,7 +88,7 @@ export async function createVariant(
       colorNameEn: 'Black',
       colorNameFa: 'مشکی',
       hex: '#000000',
-      priceUsd: '10',
+      priceUsd: options.priceUsd ?? '10',
       stock,
     },
   });

@@ -8,6 +8,7 @@ import { ShopModule } from './shop/shop.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CartModule } from './cart/cart.module.js';
 import { AccountModule } from './account/account.module.js';
+import { CheckoutModule } from './checkout/checkout.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -20,6 +21,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     CartModule,
     AccountModule,
+    CheckoutModule,
     // Distributed tracing, auto-correlated logs, request/job metrics, error
     // telemetry, alarms, and more — out of the box.
     // Sign up at https://observe.nestjs.com,
