@@ -226,6 +226,11 @@ export class CheckoutService {
     };
   }
 
+  /** The selectable delivery days with the places left in each slot, in the shop's time zone. */
+  listDeliverySlots(now = new Date()) {
+    return this.delivery.listSlots(now, this.config.timeZone);
+  }
+
   /**
    * Places the order in one transaction: price, reserve stock, reserve the delivery place, hold wallet money.
    * Any failure rolls everything back. A repeated `idempotencyKey` returns the order it created.

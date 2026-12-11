@@ -4,6 +4,8 @@ import type { Request } from 'express';
 import type { AppEnv } from '../../config/env.config.js';
 import { CSRF_HEADER } from '../auth.constants.js';
 import { forbidden } from '../auth.errors.js';
+import { Reflector } from '@nestjs/core';
+import { SKIP_CSRF_KEY } from '../decorators.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -30,13 +32,19 @@ function requestOrigin(request: Request): string | null {
 export class CsrfGuard implements CanActivate {
   private readonly allowedOrigins: ReadonlySet<string>;
 
-  constructor(config: ConfigService<AppEnv, true>) {
+  constructor(
+    config: ConfigService<AppEnv, true>,
+    private readonly reflector: Reflector,
+  ) {
     this.allowedOrigins = new Set([...config.get('CORS_ORIGINS', { infer: true }), config.get('APP_URL', { infer: true })]);
   }
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();
     if (SAFE_METHODS.has(request.method)) return true;
+
+    const skip = this.reflector.getAllAndOverride<boolean | undefined>(SKIP_CSRF_KEY, [context.getHandler(), context.getClass()]);
+    if (skip) return true;
 
     if (request.headers[CSRF_HEADER] !== '1') {
       throw forbidden('CSRF_HEADER_MISSING', 'Missing required request header.');

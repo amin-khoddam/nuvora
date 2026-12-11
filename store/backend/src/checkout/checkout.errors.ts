@@ -6,6 +6,7 @@ import { MoneyError } from '../money/money.js';
 import { WalletError } from '../wallet/wallet.plan.js';
 import { CouponError } from './coupon.js';
 import { PricingError } from './order-totals.js';
+import { PAYMENT_ERROR_STATUS, PaymentError } from '../payments/payment.errors.js';
 
 export type CheckoutErrorCode =
   | 'CART_EMPTY'
@@ -55,11 +56,12 @@ export function toHttpException(error: unknown): HttpException | null {
   if (error instanceof WalletError) return exception(error.code === 'INVALID_AMOUNT' ? 400 : 409, error.code, error.message);
   if (error instanceof CouponError) return exception(400, error.code, error.message);
   if (error instanceof MoneyError) return exception(error.code === 'RATE_UNAVAILABLE' ? 503 : 400, error.code, error.message);
+  if (error instanceof PaymentError) return exception(PAYMENT_ERROR_STATUS[error.code], error.code, error.message);
   return null;
 }
 
 /** Turns the domain errors above into the project's unified error body. Everything else passes through unchanged. */
-@Catch(CheckoutError, InventoryError, DeliveryError, WalletError, CouponError, MoneyError, PricingError)
+@Catch(CheckoutError, InventoryError, DeliveryError, WalletError, CouponError, MoneyError, PaymentError, PricingError)
 export class CheckoutErrorFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
     new AllExceptionsFilter().catch(toHttpException(error) ?? error, host);

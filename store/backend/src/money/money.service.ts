@@ -23,4 +23,13 @@ export class MoneyService {
   async convertTopUp(amount: string, currency: string, now = new Date()): Promise<TopUpConversion> {
     return convertTopUp(amount, await this.getExactRate(currency, now));
   }
+
+  /**
+   * For showing amounts only: no freshness rules, and it falls back to USD for anything unknown.
+   * Never use it to move money; `getExactRate` is for that.
+   */
+  async getDisplayRate(code: string): Promise<{ code: string; rate: string; fractionDigits: number }> {
+    const row = isCurrencyCode(code) ? await this.prisma.currency.findUnique({ where: { code } }) : null;
+    return row ? { code: row.code, rate: row.rate.toFixed(), fractionDigits: row.fractionDigits } : { code: 'USD', rate: '1', fractionDigits: 2 };
+  }
 }

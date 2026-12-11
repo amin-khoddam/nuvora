@@ -38,6 +38,13 @@ export class CheckoutController {
     private readonly orders: OrdersService,
   ) {}
 
+  @Get('delivery-slots')
+  @Throttle({ default: CHECKOUT_THROTTLE.read })
+  @ApiOperation({ summary: 'Selectable delivery days and slots', description: 'Nine days from tomorrow in the shop time zone. `remaining` is null for an unlimited slot.' })
+  async deliverySlots() {
+    return { data: await this.checkout.listDeliverySlots() };
+  }
+
   @Post('preview')
   @HttpCode(200)
   @Throttle({ default: CHECKOUT_THROTTLE.preview })
