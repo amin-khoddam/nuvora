@@ -7,6 +7,8 @@ export class ScriptedGateway extends PaymentGateway {
   readonly name = 'scripted';
   failStart = false;
   verifyThrows = false;
+  /** Authorities whose verification fails, while every other payment is answered normally. */
+  readonly throwFor = new Set<string>();
   startCalls = 0;
   verifyCalls = 0;
   private readonly scripts = new Map<string, GatewayVerifyResult>();
@@ -24,6 +26,7 @@ export class ScriptedGateway extends PaymentGateway {
   verify(authority: string): Promise<GatewayVerifyResult> {
     this.verifyCalls += 1;
     if (this.verifyThrows) return Promise.reject(new Error('the bank is down'));
+    if (this.verifyThrows || this.throwFor.has(authority)) return Promise.reject(new Error('the bank is down'));
     return Promise.resolve(this.scripts.get(authority) ?? PENDING);
   }
 
