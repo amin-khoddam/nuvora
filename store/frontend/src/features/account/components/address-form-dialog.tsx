@@ -4,15 +4,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { PhoneField } from "./phone-field";
-import { CountryField } from "./country-field";
 import { TextField } from "@/features/auth/components/form-fields";
 import {
   FormMessage,
   SubmitButton,
 } from "@/features/auth/components/form-feedback";
+
 import type { Address, Country } from "../api/schemas";
 import {
   ADDRESS_FIELDS,
@@ -22,11 +22,14 @@ import {
 import { useAccountErrorMessage } from "../hooks/use-account-error";
 import { useSaveAddress } from "../hooks/use-account-queries";
 import { pickFields } from "../lib/account-errors";
+
+import { CountryField } from "./country-field";
 import {
   CheckboxField,
   ComboField,
   usePanelFieldError,
 } from "./form-controls";
+import { PhoneField } from "./phone-field";
 
 interface AddressFormProps {
   /** `null` adds a new address. */
@@ -35,6 +38,8 @@ interface AddressFormProps {
   countriesError: boolean;
   /** The first address is always the default. */
   isFirst: boolean;
+  /** Called with the saved address after a successful save (e.g. to select it at checkout). */
+  onSaved?: (address: Address) => void;
   onClose: () => void;
 }
 
@@ -43,6 +48,7 @@ function AddressForm({
                        countries,
                        countriesError,
                        isFirst,
+                       onSaved,
                        onClose,
                      }: AddressFormProps) {
   const t = useTranslations("panel.addresses");
@@ -93,8 +99,9 @@ function AddressForm({
             },
           },
           {
-            onSuccess: () => {
+            onSuccess: (saved) => {
               toast.success(t("saved"));
+              onSaved?.(saved);
               onClose();
             },
             // The dialog stays open and everything typed is kept.

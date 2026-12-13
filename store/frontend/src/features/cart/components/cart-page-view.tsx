@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
 import { shopRoutes } from "@/config/shop";
+import { checkoutRoutes } from "@/features/checkout/routes";
 import { QueryError } from "@/features/shop/components/query-feedback";
 import { formatPrice } from "@/features/shop/lib/format";
 import type { CurrencyCode } from "@/features/shop/types";
@@ -258,13 +259,17 @@ export function CartPageView({ embedded = false }: { embedded?: boolean }) {
           </p>
 
           <div className="flex flex-col gap-2">
-            <Button size="xl" className="w-full rounded-full" disabled>
-              {t("summary.checkout")}
-            </Button>
-
-            <p className="text-center text-xs text-muted-foreground">
-              {t("summary.checkoutSoon")}
-            </p>
+            {lines.some((line) => line.effectiveQuantity > 0) ? (
+              <Button asChild size="xl" className="w-full rounded-full">
+                <Link href={checkoutRoutes.checkout}>
+                  {t("summary.checkout")}
+                </Link>
+              </Button>
+            ) : (
+              <Button size="xl" className="w-full rounded-full" disabled>
+                {t("summary.checkout")}
+              </Button>
+            )}
 
             <Button asChild variant="ghost" className="rounded-full">
               <Link href={shopRoutes.shop}>{t("summary.continue")}</Link>

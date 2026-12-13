@@ -1,0 +1,136 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { Check, ShoppingCart } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Surface } from "@/components/ui/surface";
+import { shopRoutes } from "@/config/shop";
+import { QueryError } from "@/features/shop/components/query-feedback";
+import { Link } from "@/i18n/navigation";
+import { toApiError } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
+import { useCheckoutFlow } from "../hooks/use-checkout-flow";
+import { DeliveryStep } from "./delivery-step";
+import { OrderSummary } from "./order-summary";
+import { PaymentStep } from "./payment-step";
+
+function Stepper({ step }: { step: 1 | 2 }) {
+  const t = useTranslations("checkout.steps");
+  const steps = [
+    { id: 1, label: t("delivery") },
+    { id: 2, label: t("payment") },
+  ] as const;
+
+  return (
+    <ol aria-label={t("label")} className="flex items-center gap-3">
+      {steps.map((item, index) => {
+        const isCurrent = item.id === step;
+        const isDone = item.id < step;
+
+        return (
+          <li key={item.id} aria-current={isCurrent ? "step" : undefined} className="flex flex-1 items-center gap-3 last:flex-none">
+            <span
+              className={cn(
+                "grid size-8 shrink-0 place-items-center rounded-full border text-sm font-semibold",
+                isCurrent || isDone ? "border-brand bg-brand text-primary-foreground" : "border-border text-muted-foreground",
+              )}
+            >
+              {isDone ? <Check className="size-4" aria-hidden /> : item.id}
+            </span>
+            <span className={cn("text-sm font-medium", isCurrent ? "text-foreground" : "text-muted-foreground")}>{item.label}</span>
+            {index < steps.length - 1 ? <span aria-hidden className="h-px flex-1 bg-border" /> : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function CheckoutSkeleton() {
+  return (
+    <div aria-hidden className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-52 rounded-2xl" />
+        <Skeleton className="h-44 rounded-2xl" />
+      </div>
+      <Skeleton className="h-64 rounded-2xl" />
+    </div>
+  );
+}
+
+function Notice({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+  return (
+    <Surface className="flex flex-col items-center gap-3 py-14 text-center">
+      <ShoppingCart className="size-10 text-muted-foreground" aria-hidden />
+      <h2 className="font-display text-xl font-semibold">{title}</h2>
+      {description ? <p className="max-w-sm text-sm text-muted-foreground">{description}</p> : null}
+      {action}
+    </Surface>
+  );
+}
+
+export function CheckoutView() {
+  const t = useTranslations("checkout");
+  const flow = useCheckoutFlow();
+  const { preview } = flow;
+
+  function go(step: 1 | 2) {
+    flow.setStep(step);
+    window.scrollTo({ top: 0 });
+  }
+
+  let body: ReactNode;
+  if (flow.addresses.isError || flow.slots.isError) {
+    body = (
+      <QueryError
+        error={flow.addresses.error ?? flow.slots.error}
+        onRetry={() => {
+          void flow.addresses.refetch();
+          void flow.slots.refetch();
+        }}
+      />
+    );
+  } else if (preview.isError && toApiError(preview.error).code === "CART_EMPTY") {
+    body = flow.pendingGuest ? (
+      <Notice title={t("merging")} />
+    ) : (
+      <Notice
+        title={t("empty.title")}
+        description={t("empty.description")}
+        action={
+          <Button asChild size="xl" className="mt-2 rounded-full">
+            <Link href={shopRoutes.shop}>{t("empty.cta")}</Link>
+          </Button>
+        }
+      />
+    );
+  } else if (preview.isError) {
+    body = <QueryError error={preview.error} onRetry={() => void preview.refetch()} />;
+  } else if (!preview.data) {
+    body = <CheckoutSkeleton />;
+  } else {
+    body = (
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0">
+          {flow.step === 1 ? (
+            <DeliveryStep flow={flow} onContinue={() => go(2)} />
+          ) : (
+            <PaymentStep flow={flow} preview={preview.data} onBack={() => go(1)} />
+          )}
+        </div>
+        <OrderSummary preview={preview.data} isRefreshing={!flow.isFresh} showPayment={flow.step === 2} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="font-display text-2xl font-bold sm:text-3xl">{t("title")}</h1>
+      <Stepper step={flow.step} />
+      {body}
+    </div>
+  );
+}

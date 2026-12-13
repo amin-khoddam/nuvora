@@ -862,5 +862,104 @@
       "emailUnavailable": "This email address can't be used.",
       "adminCannotDelete": "An administrator account can't be deleted. Change its role first."
     }
+  },
+  "checkout": {
+    "metaTitle": "Checkout",
+    "title": "Checkout",
+    "steps": { "label": "Checkout steps", "delivery": "Order & delivery", "payment": "Payment" },
+    "empty": { "title": "Your cart is empty", "description": "Add something to your cart before you check out.", "cta": "Continue shopping" },
+    "merging": "Adding the items from your guest cart…",
+    "refreshing": "Updating prices and availability…",
+    "items": { "title": "Your order", "soldBy": "Sold by {name}", "quantity": "Qty {count}" },
+    "delivery": {
+      "title": "Delivery time",
+      "description": "Pick a day and a time window. Times are in the shop's time zone.",
+      "date": "Day",
+      "slot": "Time window",
+      "full": "Full",
+      "open": "Available",
+      "remaining": "{count} left"
+    },
+    "address": {
+      "title": "Delivery address",
+      "hint": "An address chosen here is used for this order only. Your default address doesn't change.",
+      "empty": "You don't have a saved address yet.",
+      "add": "Add an address",
+      "addAnother": "Add a new address",
+      "change": "Change",
+      "pickTitle": "Choose a delivery address",
+      "pickDescription": "This address is used for this order only.",
+      "new": "New",
+      "default": "Default",
+      "selected": "Selected"
+    },
+    "validation": { "chooseAddress": "Choose a delivery address to continue.", "chooseSlot": "Choose a time window to continue." },
+    "problems": {
+      "outOfStock": "Only {available} left. Change the quantity in your cart.",
+      "itemUnavailable": "This item is no longer available.",
+      "other": "This item can't be ordered right now."
+    },
+    "summary": {
+      "title": "Order summary",
+      "subtotal": "Products",
+      "items": "{count} items",
+      "shipping": "Shipping",
+      "free": "Free",
+      "discount": "Discount",
+      "total": "Total",
+      "wallet": "From your wallet",
+      "gateway": "At the payment page"
+    },
+    "coupon": {
+      "title": "Discount code",
+      "placeholder": "Enter a code",
+      "apply": "Apply",
+      "remove": "Remove",
+      "applied": "{percent}% off",
+      "invalidFormat": "Use 3 to 32 letters or digits."
+    },
+    "payment": {
+      "title": "Payment method",
+      "wallet": {
+        "title": "Wallet",
+        "balance": "Balance: {amount}",
+        "short": "Your balance is lower than the total.",
+        "combined": "{wallet} comes from your wallet and {gateway} is paid at the payment page.",
+        "full": "The whole amount is paid from your wallet."
+      },
+      "gateway": { "title": "Payment gateway", "description": "Pay the full amount at the payment page." },
+      "redirecting": "Taking you to the payment page…",
+      "notice": "You'll be taken to the payment page. Your items are held for a limited time."
+    },
+    "actions": {
+      "continue": "Continue to payment",
+      "back": "Back",
+      "pay": "Place order and pay",
+      "placeOrder": "Place order",
+      "paying": "Please wait…"
+    },
+    "errors": {
+      "cartEmpty": "Your cart is empty.",
+      "itemUnavailable": "An item in your cart is no longer available.",
+      "outOfStock": "An item is out of stock or has less stock than you chose.",
+      "addressNotFound": "This address no longer exists. Choose another one.",
+      "priceChanged": "The total changed. Check the new amount and try again.",
+      "keyReused": "Something changed in your order. Please try again.",
+      "slotFull": "This time window just filled up. Choose another one.",
+      "deliveryInvalid": "This delivery time is no longer available. Choose another one.",
+      "insufficientFunds": "Your wallet balance is not enough.",
+      "couponInvalid": "This discount code isn't valid.",
+      "couponNotStarted": "This discount code isn't active yet.",
+      "couponExpired": "This discount code has expired.",
+      "rateUnavailable": "Prices in this currency are unavailable right now. Choose another currency.",
+      "orderNotPayable": "This order can no longer be paid.",
+      "orderExpired": "The time to pay this order has run out.",
+      "paymentInProgress": "Your payment is being started. Try again in a moment.",
+      "gatewayUnavailable": "The payment page is unavailable right now. Please try again.",
+      "tooManyRequests": "Too many attempts. Please wait a moment.",
+      "network": "Can't reach the server. Check your connection.",
+      "generic": "Something went wrong. Please try again.",
+      "orderEnded": "This order has ended. Review your cart and try again."
+    }
   }
 }
