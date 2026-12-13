@@ -29,13 +29,17 @@ export function configureApp(
   app.use('/api/shop/cart', noStore);
   app.use('/api/shop/wishlist', noStore);
   app.use('/api/account', noStore);
+  app.use('/api/checkout', noStore);
+  app.use('/api/orders', noStore);
+  app.use('/api/wallet', noStore);
+  app.use('/api/payments', noStore);
 
   app.enableCors({
     // Explicit origins only: a wildcard is not allowed together with credentials.
     origin: env.CORS_ORIGINS,
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Accept', 'Accept-Language', 'Content-Type', CSRF_HEADER],
+    allowedHeaders: ['Accept', 'Accept-Language', 'Content-Type', CSRF_HEADER, 'Idempotency-Key'],
     maxAge: 86_400,
   });
 

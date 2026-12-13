@@ -1,4 +1,3 @@
-
 import type { INestApplication, Provider, Type } from '@nestjs/common';
 import { Controller, Get, Post } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -134,6 +133,7 @@ export interface CallOptions {
   origin?: string | null;
   referer?: string;
   lang?: string;
+  headers?: Record<string, string>;
 }
 
 export interface Harness {
@@ -179,6 +179,7 @@ export async function createAuthHarness(extras: HarnessExtras = {}): Promise<Har
     if (options.referer) test = test.set('Referer', options.referer);
     if (options.cookie) test = test.set('Cookie', options.cookie);
     if (options.lang) test = test.set('Accept-Language', options.lang);
+    for (const [name, value] of Object.entries(options.headers ?? {})) test = test.set(name, value);
     return options.body ? test.send(options.body) : test;
   };
 
