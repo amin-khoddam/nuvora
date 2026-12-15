@@ -11,22 +11,10 @@ import { DeliveryPicker } from "./delivery-picker";
 import { OrderLines } from "./order-lines";
 import { SectionCard } from "./section-card";
 
-export function DeliveryStep({ flow, onContinue }: { flow: CheckoutFlow; onContinue: () => void }) {
+export function DeliveryStep({ flow }: { flow: CheckoutFlow }) {
   const t = useTranslations("checkout");
   const preview = flow.preview.data;
   const hasProblems = preview !== undefined && preview.problems.length > 0;
-  const canContinue = flow.step1Valid && flow.isFresh;
-
-  const hint =
-    flow.addressId === null
-      ? t("validation.chooseAddress")
-      : flow.slot === null
-        ? t("validation.chooseSlot")
-        : hasProblems
-          ? t("validation.fixItems")
-          : flow.isFresh
-            ? null
-            : t("refreshing");
 
   return (
     <div className="flex flex-col gap-6">
@@ -56,17 +44,6 @@ export function DeliveryStep({ flow, onContinue }: { flow: CheckoutFlow; onConti
           onSelect={flow.chooseAddress}
         />
       </SectionCard>
-
-      <div className="flex flex-col items-end gap-2">
-        {!canContinue && hint ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {hint}
-          </p>
-        ) : null}
-        <Button size="xl" className="w-full rounded-full sm:w-auto" disabled={!canContinue} onClick={onContinue}>
-          {t("actions.continue")}
-        </Button>
-      </div>
     </div>
   );
 }

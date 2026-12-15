@@ -1,7 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Surface } from "@/components/ui/surface";
+import { shimmerClass } from "@/lib/shimmer";
 import { cn } from "@/lib/utils";
 import type { Preview } from "../api/schemas";
 import { isZeroAmount } from "../lib/money";
@@ -9,13 +11,15 @@ import { MoneyText } from "./money-text";
 
 interface OrderSummaryProps {
   preview: Preview;
-  /** The quote is being read again; the numbers are shown dimmed so nobody acts on old ones. */
+  /** The quote is being read again; the numbers are veiled so nobody acts on old ones. */
   isRefreshing: boolean;
   /** Step 2 also shows how the total is paid. */
   showPayment: boolean;
+  /** The primary action, shown at the bottom of the card from `lg` up (phones have their own bar). */
+  action?: ReactNode;
 }
 
-function Row({ label, children, strong }: { label: string; children: React.ReactNode; strong?: boolean }) {
+function Row({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) {
   return (
     <div className={cn("flex items-baseline justify-between gap-3", strong ? "text-base font-semibold" : "text-sm")}>
       <dt className={strong ? undefined : "text-muted-foreground"}>{label}</dt>
@@ -24,7 +28,7 @@ function Row({ label, children, strong }: { label: string; children: React.React
   );
 }
 
-export function OrderSummary({ preview, isRefreshing, showPayment }: OrderSummaryProps) {
+export function OrderSummary({ preview, isRefreshing, showPayment, action }: OrderSummaryProps) {
   const t = useTranslations("checkout.summary");
   const { currency, totals } = preview;
   const itemCount = preview.lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -33,7 +37,7 @@ export function OrderSummary({ preview, isRefreshing, showPayment }: OrderSummar
   return (
     <Surface padding="lg" className="flex flex-col gap-4 lg:sticky lg:top-24">
       <h2 className="font-display text-lg font-semibold">{t("title")}</h2>
-      <dl aria-busy={isRefreshing} className={cn("flex flex-col gap-2.5 transition-opacity", isRefreshing && "opacity-50")}>
+      <dl aria-busy={isRefreshing || undefined} className={cn("flex flex-col gap-2.5 rounded-lg", isRefreshing && shimmerClass)}>
         <Row label={`${t("subtotal")} (${t("items", { count: new Intl.NumberFormat("en-US").format(itemCount) })})`}>
           <MoneyText value={totals.subtotal} currency={currency} />
         </Row>
@@ -62,6 +66,7 @@ export function OrderSummary({ preview, isRefreshing, showPayment }: OrderSummar
           </>
         ) : null}
       </dl>
+      {action ? <div className="hidden lg:block">{action}</div> : null}
     </Surface>
   );
 }

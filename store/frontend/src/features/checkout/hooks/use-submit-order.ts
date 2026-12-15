@@ -82,3 +82,5 @@ export function useSubmitOrder() {
 
   return { submit, isBusy, error: mutation.error, isError: mutation.isError, ended };
 }
+
+export type SubmitOrder = ReturnType<typeof useSubmitOrder>;

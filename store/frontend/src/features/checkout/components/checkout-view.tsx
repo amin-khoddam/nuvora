@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ShoppingCart } from "lucide-react";
+import { Check, ChevronLeft, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
@@ -11,7 +11,11 @@ import { QueryError } from "@/features/shop/components/query-feedback";
 import { Link } from "@/i18n/navigation";
 import { toApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
-import { useCheckoutFlow } from "../hooks/use-checkout-flow";
+import { useCheckoutAction } from "../hooks/use-checkout-action";
+import { useCheckoutFlow, type CheckoutFlow } from "../hooks/use-checkout-flow";
+import type { QuotedPreview } from "../hooks/use-checkout-queries";
+import { useSubmitOrder } from "../hooks/use-submit-order";
+import { CheckoutActionButton, MobileActionBar } from "./checkout-action-button";
 import { DeliveryStep } from "./delivery-step";
 import { OrderSummary } from "./order-summary";
 import { PaymentStep } from "./payment-step";
@@ -72,15 +76,43 @@ function Notice({ title, description, action }: { title: string; description?: s
   );
 }
 
-export function CheckoutView() {
+/** Rendered only once there is a quote, so everything below can rely on it. */
+function CheckoutBody({ flow, preview }: { flow: CheckoutFlow; preview: QuotedPreview }) {
   const t = useTranslations("checkout");
-  const flow = useCheckoutFlow();
-  const { preview } = flow;
+  const submit = useSubmitOrder();
 
   function go(step: 1 | 2) {
     flow.setStep(step);
     window.scrollTo({ top: 0 });
   }
+
+  const action = useCheckoutAction({ flow, preview, submit, onContinue: () => go(2) });
+
+  return (
+    <>
+      {flow.step === 2 ? (
+        <Button variant="ghost" size="sm" className="-mt-2 w-fit rounded-full" disabled={submit.isBusy} onClick={() => go(1)}>
+          <ChevronLeft data-icon="inline-start" className="rtl:-scale-x-100" aria-hidden />
+          {t("actions.back")}
+        </Button>
+      ) : null}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0">{flow.step === 1 ? <DeliveryStep flow={flow} /> : <PaymentStep flow={flow} preview={preview} submit={submit} />}</div>
+        <OrderSummary preview={preview} isRefreshing={!flow.isFresh} showPayment={flow.step === 2} action={<CheckoutActionButton action={action} />} />
+      </div>
+
+      <MobileActionBar>
+        <CheckoutActionButton action={action} />
+      </MobileActionBar>
+    </>
+  );
+}
+
+export function CheckoutView() {
+  const t = useTranslations("checkout");
+  const flow = useCheckoutFlow();
+  const { preview } = flow;
 
   let body: ReactNode;
   if (flow.addresses.isError || flow.slots.isError) {
@@ -112,18 +144,7 @@ export function CheckoutView() {
   } else if (!preview.data) {
     body = <CheckoutSkeleton />;
   } else {
-    body = (
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0">
-          {flow.step === 1 ? (
-            <DeliveryStep flow={flow} onContinue={() => go(2)} />
-          ) : (
-            <PaymentStep flow={flow} preview={preview.data} onBack={() => go(1)} />
-          )}
-        </div>
-        <OrderSummary preview={preview.data} isRefreshing={!flow.isFresh} showPayment={flow.step === 2} />
-      </div>
-    );
+    body = <CheckoutBody flow={flow} preview={preview.data} />;
   }
 
   return (

@@ -344,3 +344,14 @@ html[lang="fa"] {
   width: 1.25rem;
   opacity: 1;
 }
+
+
+/* The highlight of `shimmerClass` (src/lib/shimmer.ts). It starts and ends out of sight, so the loop has no jump. */
+@keyframes shimmer-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}

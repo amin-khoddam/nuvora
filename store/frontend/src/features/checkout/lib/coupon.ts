@@ -15,3 +15,11 @@ const KEYS = new Map<string, CouponErrorKey>([
 
 /** Anything unknown is "invalid", the same answer a made-up code gets. */
 export const couponErrorKey = (code: string): CouponErrorKey => KEYS.get(code) ?? "couponInvalid";
+
+/**
+ * True while the quote on screen answers a different code than the one applied, i.e. the server has not judged it yet.
+ * Changing the payment method keeps the same code, so it never counts.
+ */
+export function isJudgingCoupon(applied: string | null, answered: string | null): boolean {
+  return applied !== null && applied !== answered;
+}

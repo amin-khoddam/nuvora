@@ -10,7 +10,7 @@ export async function generateMetadata(props: PageProps<"/[locale]/checkout">) {
 export default function CheckoutPage() {
   return (
     <AuthGate mode="protected">
-      <div className="container-page pt-4 pb-10 sm:pt-6">
+      <div className="container-page pt-4 pb-28 sm:pt-6 lg:pb-10">
         <CheckoutView />
       </div>
     </AuthGate>

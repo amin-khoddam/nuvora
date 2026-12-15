@@ -872,7 +872,6 @@
     "steps": { "label": "Checkout steps", "delivery": "Order & delivery", "payment": "Payment" },
     "empty": { "title": "Your cart is empty", "description": "Add something to your cart before you check out.", "cta": "Continue shopping" },
     "merging": "Adding the items from your guest cart…",
-    "refreshing": "Updating prices and availability…",
     "items": { "title": "Your order", "soldBy": "Sold by {name}", "quantity": "Qty {count}" },
     "delivery": {
       "title": "Delivery time",
@@ -895,11 +894,6 @@
       "new": "New",
       "default": "Default",
       "selected": "Selected"
-    },
-    "validation": {
-      "chooseAddress": "Choose a delivery address to continue.",
-      "chooseSlot": "Choose a time window to continue.",
-      "fixItems": "Fix the items in your cart to continue."
     },
     "problems": {
       "outOfStock": "Only {available} left. Change the quantity in your cart.",
@@ -926,8 +920,7 @@
       "apply": "Apply",
       "remove": "Remove",
       "applied": "{percent}% off",
-      "invalidFormat": "Use 3 to 32 letters or digits.",
-      "checking": "Checking the code…"
+      "invalidFormat": "Use 3 to 32 letters or digits."
     },
     "payment": {
       "title": "Payment method",
@@ -939,8 +932,7 @@
         "full": "The whole amount is paid from your wallet."
       },
       "gateway": { "title": "Payment gateway", "description": "Pay the full amount at the payment page." },
-      "redirecting": "Taking you to the payment page…",
-      "notice": "You'll be taken to the payment page. Your items are held for a limited time."
+      "redirecting": "Taking you to the payment page…"
     },
     "actions": {
       "continue": "Continue to payment",

@@ -2,7 +2,11 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAppLocale } from "@/hooks/use-app-locale";
 import { shouldRetryRequest } from "@/lib/api/errors";
 import { checkoutService, type PreviewInput } from "../api/checkout.service";
+import type { Preview } from "../api/schemas";
 import { checkoutKeys } from "../query-keys";
+
+/** A quote that remembers which discount code it answers. */
+export type QuotedPreview = Preview & { requestedCoupon: string | null };
 
 /** Days and places change as others book, so they are read again on focus. */
 export function useDeliverySlots() {
@@ -24,7 +28,10 @@ export function usePreview(input: PreviewInput, pendingGuest: boolean, enabled: 
 
   return useQuery({
     queryKey: checkoutKeys.preview(input, locale, pendingGuest),
-    queryFn: ({ signal }) => checkoutService.preview(input, locale, signal),
+    queryFn: async ({ signal }): Promise<QuotedPreview> => {
+      const quote = await checkoutService.preview(input, locale, signal);
+      return { ...quote, requestedCoupon: input.couponCode ?? null };
+    },
     enabled,
     placeholderData: keepPreviousData,
     staleTime: 0,

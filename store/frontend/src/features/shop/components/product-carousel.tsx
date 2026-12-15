@@ -8,6 +8,7 @@ import { useSwiperNav } from "../hooks/use-swiper-nav";
 import type { Product } from "../types";
 import { CarouselArrows } from "./carousel-arrows";
 import { ProductCard } from "./product-card";
+import { shimmerClass } from "@/lib/shimmer";
 
 /** Highest `slidesPerView` in the breakpoints below; loop needs more slides than this. */
 const MAX_SLIDES_PER_VIEW = 4;
@@ -30,7 +31,7 @@ export function ProductCarousel({ products, showDiscountBadge = false, isStale =
             <Swiper
                 // Remounts when the set of products changes: Swiper's loop clones slides once at init.
                 key={products.map((product) => product.id).join("|")}
-                className={cn("shadow-bleed transition-opacity", isStale && "opacity-60")}
+                className={cn("shadow-bleed", isStale && shimmerClass)}
                 modules={[A11y]}
                 slidesPerView={1.2}
                 spaceBetween={16}

@@ -10,6 +10,7 @@ import { useCatalog } from "../hooks/use-shop-queries";
 import type { CatalogQuery } from "../types";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
 import { EmptyState, QueryError } from "./query-feedback";
+import { shimmerClass } from "@/lib/shimmer";
 
 const gridClassName = "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] sm:gap-4";
 const SKELETON_COUNT = 8;
@@ -70,7 +71,10 @@ export function CatalogList({ query }: { query: CatalogQuery }) {
     } else {
         body = (
             <>
-                <ul className={cn(gridClassName, "transition-opacity", isPlaceholderData && "opacity-60")}>
+                <ul
+                  aria-busy={isPlaceholderData || undefined}
+                  className={cn(gridClassName, isPlaceholderData && shimmerClass)}
+                >
                     {products.map((product, index) => (
                         <li key={product.id}>
                             <ProductCard product={product} showDiscountBadge isAboveFold={index < 4} />
