@@ -17,6 +17,8 @@ describe("formatMoneyText", () => {
     expect(formatMoneyText("", "USD", 2)).toBe(" USD");
     expect(formatMoneyText("99999999999999999999", "USD", 2)).toBe("99999999999999999999 USD");
   });
+
+  expect(formatMoneyText("  ", "USD", 2)).toBe("   USD");
 });
 
 describe("usdToCents", () => {

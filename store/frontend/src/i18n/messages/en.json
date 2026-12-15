@@ -634,9 +634,10 @@
       "excluded": "This item is not included in the total."
     },
     "status": {
-      "limited": "Only {stock} in stock. Only {stock} will be counted.",
-      "outOfStock": "Out of stock. Not included in the total.",
-      "unavailable": "No longer available. Not included in the total."
+      "limited": "Only {stock} available, but you chose {quantity}. Lower the quantity or remove it.",
+      "useAvailable": "Use {stock}",
+      "outOfStock": "Out of stock. Remove it or come back later.",
+      "unavailable": "No longer available. Remove it to continue."
     },
     "summary": {
       "title": "Order summary",
@@ -644,7 +645,8 @@
       "note": "Shipping and taxes are calculated at checkout.",
       "checkout": "Checkout",
       "checkoutSoon": "Checkout is not available yet.",
-      "continue": "Continue shopping"
+      "continue": "Continue shopping",
+      "fixItems": "Fix the highlighted items to continue."
     },
     "errors": {
       "outOfStock": "This option is out of stock.",
@@ -653,7 +655,8 @@
       "notFound": "This product is no longer available.",
       "tooManyRequests": "Too many requests. Please wait a moment.",
       "network": "Can't reach the server. Check your connection.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "insufficientStock": "Only {available} available. Lower the quantity."
     }
   },
   "wishlist": {
@@ -893,11 +896,18 @@
       "default": "Default",
       "selected": "Selected"
     },
-    "validation": { "chooseAddress": "Choose a delivery address to continue.", "chooseSlot": "Choose a time window to continue." },
+    "validation": {
+      "chooseAddress": "Choose a delivery address to continue.",
+      "chooseSlot": "Choose a time window to continue.",
+      "fixItems": "Fix the items in your cart to continue."
+    },
     "problems": {
       "outOfStock": "Only {available} left. Change the quantity in your cart.",
       "itemUnavailable": "This item is no longer available.",
-      "other": "This item can't be ordered right now."
+      "other": "This item can't be ordered right now.",
+      "banner": "Some items in your cart changed. Update your cart to continue.",
+      "editCart": "Edit cart",
+      "soldOut": "Sold out. Remove it from your cart."
     },
     "summary": {
       "title": "Order summary",
@@ -916,7 +926,8 @@
       "apply": "Apply",
       "remove": "Remove",
       "applied": "{percent}% off",
-      "invalidFormat": "Use 3 to 32 letters or digits."
+      "invalidFormat": "Use 3 to 32 letters or digits.",
+      "checking": "Checking the code…"
     },
     "payment": {
       "title": "Payment method",
@@ -936,12 +947,13 @@
       "back": "Back",
       "pay": "Place order and pay",
       "placeOrder": "Place order",
-      "paying": "Please wait…"
+      "paying": "Please wait…",
+      "editCart": "Edit cart"
     },
     "errors": {
       "cartEmpty": "Your cart is empty.",
       "itemUnavailable": "An item in your cart is no longer available.",
-      "outOfStock": "An item is out of stock or has less stock than you chose.",
+      "outOfStock": "An item is out of stock or has less stock than you chose. Update your cart.",
       "addressNotFound": "This address no longer exists. Choose another one.",
       "priceChanged": "The total changed. Check the new amount and try again.",
       "keyReused": "Something changed in your order. Please try again.",

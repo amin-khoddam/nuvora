@@ -82,8 +82,7 @@ function CartLineItem({
                       }: CartLineItemProps) {
   const t = useTranslations("cart");
 
-  const isAvailable =
-    line.status === "available" || line.status === "limited";
+  const isAvailable = line.status === "available";
 
   const max =
     line.status === "unavailable"
@@ -142,17 +141,34 @@ function CartLineItem({
         </div>
 
         {line.status === "available" ? null : (
-          <p
+          <div
             role="status"
             className={cn(
-              "text-xs font-medium",
+              "flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium",
               STATUS_CLASS_NAMES[line.status],
             )}
           >
-            {t(`status.${line.status}`, {
-              stock: String(line.stock),
-            })}
-          </p>
+            <span>
+              {t(`status.${line.status}`, {
+                stock: String(line.stock),
+                quantity: String(line.quantity),
+              })}
+            </span>
+
+            {line.status === "limited" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 rounded-full px-2.5 text-xs"
+                disabled={disabled}
+                onClick={() => onChange(line.variantId, line.stock)}
+              >
+                {t("status.useAvailable", {
+                  stock: String(line.stock),
+                })}
+              </Button>
+            ) : null}
+          </div>
         )}
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
@@ -183,7 +199,11 @@ function CartLineItem({
   );
 }
 
-export function CartPageView({ embedded = false }: { embedded?: boolean }) {
+export function CartPageView({
+                               embedded = false,
+                             }: {
+  embedded?: boolean;
+}) {
   const t = useTranslations("cart");
 
   const {
@@ -207,6 +227,11 @@ export function CartPageView({ embedded = false }: { embedded?: boolean }) {
     body = <EmptyCart />;
   } else {
     const { lines, currency, subtotal, itemCount } = view.data;
+
+    // Checkout opens only when every line can really be ordered as chosen.
+    const hasIssues = lines.some(
+      (line) => line.status !== "available",
+    );
 
     body = (
       <div
@@ -259,20 +284,39 @@ export function CartPageView({ embedded = false }: { embedded?: boolean }) {
           </p>
 
           <div className="flex flex-col gap-2">
-            {lines.some((line) => line.effectiveQuantity > 0) ? (
-              <Button asChild size="xl" className="w-full rounded-full">
+            {hasIssues ? (
+              <p
+                role="alert"
+                className="text-center text-xs font-medium text-destructive"
+              >
+                {t("summary.fixItems")}
+              </p>
+            ) : null}
+
+            {hasIssues || isMutating ? (
+              <Button
+                size="xl"
+                className="w-full rounded-full"
+                disabled
+              >
+                {t("summary.checkout")}
+              </Button>
+            ) : (
+              <Button
+                asChild
+                size="xl"
+                className="w-full rounded-full"
+              >
                 <Link href={checkoutRoutes.checkout}>
                   {t("summary.checkout")}
                 </Link>
               </Button>
-            ) : (
-              <Button size="xl" className="w-full rounded-full" disabled>
-                {t("summary.checkout")}
-              </Button>
             )}
 
             <Button asChild variant="ghost" className="rounded-full">
-              <Link href={shopRoutes.shop}>{t("summary.continue")}</Link>
+              <Link href={shopRoutes.shop}>
+                {t("summary.continue")}
+              </Link>
             </Button>
           </div>
         </Surface>

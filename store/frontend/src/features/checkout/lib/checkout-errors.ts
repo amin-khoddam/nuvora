@@ -61,3 +61,9 @@ export function getCheckoutErrorKey(error: unknown): CheckoutErrorKey | null {
   if (apiError.kind === "network" || apiError.kind === "timeout") return "network";
   return "generic";
 }
+
+/** True when the problem is with the items themselves, so the person should fix the cart rather than retry. */
+export function isStockProblem(error: unknown): boolean {
+  const key = getCheckoutErrorKey(error);
+  return key === "outOfStock" || key === "itemUnavailable";
+}

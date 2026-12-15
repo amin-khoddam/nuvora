@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { getCheckoutErrorKey } from "./checkout-errors";
+import { isStockProblem } from "./checkout-errors";
 
 const apiError = (status: number, code: string | null) => new ApiError("m", status >= 500 ? "server" : "client", status, {}, code);
 
@@ -37,5 +38,14 @@ describe("getCheckoutErrorKey", () => {
 
   it("never lets a server-supplied code reach prototype members", () => {
     expect(getCheckoutErrorKey(apiError(400, "constructor"))).toBe("generic");
+  });
+});
+
+describe("isStockProblem", () => {
+  it("is true for stock and availability problems only", () => {
+    expect(isStockProblem(apiError(409, "OUT_OF_STOCK"))).toBe(true);
+    expect(isStockProblem(apiError(409, "VARIANT_UNAVAILABLE"))).toBe(true);
+    expect(isStockProblem(apiError(409, "PRICE_CHANGED"))).toBe(false);
+    expect(isStockProblem(new ApiError("m", "network"))).toBe(false);
   });
 });

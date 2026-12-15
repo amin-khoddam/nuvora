@@ -8,6 +8,7 @@ import { selectGuestItemCount, useGuestStore } from "../store/guest-store";
 import { guestCartOptions, serverCartOptions } from "./list-queries";
 import { useListErrorNotifier } from "./use-list-error-notifier";
 import { useListsContext } from "./use-lists-context";
+import { checkStock } from "../lib/stock-check";
 
 interface SetQuantityInput {
   variantId: string;
@@ -29,14 +30,12 @@ export function useCartBadgeCount(): number {
 /**
  * Changes a quantity (0 removes the line).
  *
- * Signed in: nothing is shown until the server answers. The answer is the
- * whole cart as the database holds it, and it replaces the cached cart, so the
- * screen never shows a number the server did not confirm. While a request is
- * running further changes are ignored (the UI also disables its buttons). A
- * failure leaves the screen as it was, shows a message and refetches, so stock
- * that changed meanwhile is shown correctly.
+ * Signed in: nothing is shown until the server answers, and the answer is the whole cart as the database holds
+ * it. The server refuses more than can be ordered and says how many are left; a refusal leaves the screen as it
+ * was and refetches. While a request runs, further changes are ignored (the UI also disables its buttons).
  *
- * Guest: a plain store update; there is no server cart to agree with.
+ * Guest: lowering or removing is a plain store update. Raising is checked against a fresh server quote first, so a
+ * guest cart cannot hold more than can be ordered either; a refusal changes nothing.
  */
 export function useCartActions() {
   const context = useListsContext();
@@ -44,30 +43,46 @@ export function useCartActions() {
   const notify = useListErrorNotifier();
   const key = cartKeys.server(context.currency, context.locale);
 
-  const mutation = useMutation<CartView, Error, SetQuantityInput>({
+  const mutation = useMutation<CartView | null, Error, SetQuantityInput>({
     mutationKey: cartKeys.mutations,
     scope: { id: "cart" },
-    mutationFn: ({ variantId, quantity }) => {
+    mutationFn: async ({ variantId, quantity }) => {
       const options = { locale: context.locale };
+
+      if (!context.isUser) {
+        const quote = await cartService.preview([{ variantId, quantity }], context.currency, options);
+        const problem = checkStock(quote, variantId, quantity);
+        if (problem) throw problem;
+        useGuestStore.getState().setCartQuantity(variantId, quantity);
+        return null;
+      }
       return quantity <= 0
         ? cartService.remove(variantId, context.currency, options)
         : cartService.setQuantity(variantId, quantity, context.currency, options);
     },
-    onSuccess: (response) => queryClient.setQueryData(key, response),
+    onSuccess: (response) => {
+      if (response) queryClient.setQueryData(key, response);
+      // A guest cart page prices its lines from the server, so it is read again after a change.
+      else void queryClient.invalidateQueries({ queryKey: cartKeys.all });
+    },
     onError: (error) => {
       notify(error);
-      void queryClient.invalidateQueries({ queryKey: cartKeys.all });
+      if (context.isUser) void queryClient.invalidateQueries({ queryKey: cartKeys.all });
     },
   });
 
   return {
     isUser: context.isUser,
     setQuantity: (variantId: string, quantity: number) => {
-      if (!context.isUser) {
+      if (mutation.isPending) return;
+
+      const guestQuantity = useGuestStore.getState().cart[variantId] ?? 0;
+      if (!context.isUser && quantity <= guestQuantity) {
+        // Lowering or removing never needs the server.
         useGuestStore.getState().setCartQuantity(variantId, quantity);
         return;
       }
-      if (!mutation.isPending) mutation.mutate({ variantId, quantity });
+      mutation.mutate({ variantId, quantity });
     },
     isPending: mutation.isPending,
     /** The line being changed right now (for the spinner), or null. */
