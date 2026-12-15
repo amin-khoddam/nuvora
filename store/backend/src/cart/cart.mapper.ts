@@ -1,4 +1,5 @@
 import type { Prisma } from '../generated/prisma/client.js';
+import { orderableStock } from '../inventory/inventory.plan.js';
 import { localize } from '../shop/locale.js';
 import { convertUsd, type CurrencyRate } from '../shop/services/currency.util.js';
 import type { Locale } from '../shop/shop.constants.js';
@@ -13,6 +14,7 @@ export const CART_VARIANT_SELECT = {
   priceUsd: true,
   compareAtPriceUsd: true,
   stock: true,
+  reservedQty: true,
   productSeller: {
     select: {
       seller: { select: { slug: true, nameEn: true, nameFa: true } },
@@ -30,16 +32,19 @@ export interface CartEntry {
   variant: CartVariantRow;
 }
 
-export function lineStatus(isPublished: boolean, stock: number, quantity: number): CartLineStatus {
+/** `orderable` is what can be ordered now (see `orderableStock`), not the raw stock column. */
+export function lineStatus(isPublished: boolean, orderable: number, quantity: number): CartLineStatus {
   if (!isPublished) return 'unavailable';
-  if (stock <= 0) return 'outOfStock';
-  return quantity > stock ? 'limited' : 'available';
+  if (orderable <= 0) return 'outOfStock';
+  return quantity > orderable ? 'limited' : 'available';
 }
 
 export function toCartLine({ quantity, variant }: CartEntry, locale: Locale, rate: CurrencyRate): CartLineDto {
   const { product, seller } = variant.productSeller;
-  const status = lineStatus(product.isPublished, variant.stock, quantity);
-  const effectiveQuantity = status === 'available' || status === 'limited' ? Math.min(quantity, variant.stock) : 0;
+  const orderable = orderableStock(variant);
+  const status = lineStatus(product.isPublished, orderable, quantity);
+  // The chosen quantity is shown as it is; only what is payable is limited.
+  const effectiveQuantity = status === 'available' || status === 'limited' ? Math.min(quantity, orderable) : 0;
 
   const unitPrice = convertUsd(variant.priceUsd.toNumber(), rate);
   const factor = 10 ** rate.fractionDigits;
@@ -60,7 +65,7 @@ export function toCartLine({ quantity, variant }: CartEntry, locale: Locale, rat
     unitPrice,
     compareAtPrice:
       variant.compareAtPriceUsd === null ? null : convertUsd(variant.compareAtPriceUsd.toNumber(), rate),
-    stock: variant.stock,
+    stock: orderable,
     // Whole minor units, so sums never carry floating-point noise.
     lineTotal: (Math.round(unitPrice * factor) * effectiveQuantity) / factor,
   };

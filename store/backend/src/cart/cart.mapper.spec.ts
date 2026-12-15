@@ -12,9 +12,17 @@ const variant = (overrides: Partial<CartVariantRow> = {}, published = true): Car
   priceUsd: dec(100),
   compareAtPriceUsd: dec(120),
   stock: 5,
+  reservedQty: 0,
   productSeller: {
     seller: { slug: 'nuvora', nameEn: 'Nuvora Official', nameFa: 'نووورا' },
-    product: { id: 'cproductaaaaaaaaaaaaaaaa', slug: 'p', nameEn: 'Product', nameFa: 'محصول', imageUrl: 'https://cdn.test/p.png', isPublished: published },
+    product: {
+      id: 'cproductaaaaaaaaaaaaaaaa',
+      slug: 'p',
+      nameEn: 'Product',
+      nameFa: 'محصول',
+      imageUrl: 'https://cdn.test/p.png',
+      isPublished: published,
+    },
   },
   ...overrides,
 });
@@ -57,8 +65,45 @@ describe('toCartLine', () => {
   });
 
   it('counts nothing for sold-out and unpublished lines', () => {
-    expect(toCartLine({ quantity: 2, variant: variant({ stock: 0 }) }, 'en', USD_RATE)).toMatchObject({ effectiveQuantity: 0, lineTotal: 0 });
-    expect(toCartLine({ quantity: 2, variant: variant({}, false) }, 'en', USD_RATE)).toMatchObject({ status: 'unavailable', lineTotal: 0 });
+    expect(toCartLine({ quantity: 2, variant: variant({ stock: 0 }) }, 'en', USD_RATE))
+      .toMatchObject({ effectiveQuantity: 0, lineTotal: 0 });
+
+    expect(toCartLine({ quantity: 2, variant: variant({}, false) }, 'en', USD_RATE))
+      .toMatchObject({ status: 'unavailable', lineTotal: 0 });
+  });
+});
+
+describe('orderable stock', () => {
+  it('subtracts what is held for orders being paid, and keeps the chosen quantity', () => {
+    const line = toCartLine(
+      { quantity: 4, variant: variant({ stock: 5, reservedQty: 3 }) },
+      'en',
+      USD_RATE,
+    );
+
+    expect(line).toMatchObject({
+      quantity: 4,
+      stock: 2,
+      status: 'limited',
+      effectiveQuantity: 2,
+      lineTotal: 200,
+    });
+  });
+
+  it('is sold out when everything is held, without touching the chosen quantity', () => {
+    const line = toCartLine(
+      { quantity: 2, variant: variant({ stock: 3, reservedQty: 3 }) },
+      'en',
+      USD_RATE,
+    );
+
+    expect(line).toMatchObject({
+      quantity: 2,
+      stock: 0,
+      status: 'outOfStock',
+      effectiveQuantity: 0,
+      lineTotal: 0,
+    });
   });
 });
 
@@ -82,13 +127,19 @@ describe('buildCartView', () => {
       USD_RATE,
     );
 
-    expect(view.data).toMatchObject({ currency: 'USD', subtotal: 100, itemCount: 5 });
+    expect(view.data).toMatchObject({
+      currency: 'USD',
+      subtotal: 100,
+      itemCount: 5,
+    });
     expect(view.meta.missing).toEqual(['cgonegonegonegonegonegone']);
   });
 
   it('works with currencies that have no decimals', () => {
     const irr: CurrencyRate = { code: 'IRR', rate: 42_000, fractionDigits: 0 };
-    expect(buildCartView([{ quantity: 2, variant: variant() }], [], 'en', irr).data.subtotal).toBe(8_400_000);
+
+    expect(buildCartView([{ quantity: 2, variant: variant() }], [], 'en', irr).data.subtotal)
+      .toBe(8_400_000);
   });
 
   it('is empty for no entries', () => {

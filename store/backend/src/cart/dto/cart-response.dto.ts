@@ -44,7 +44,9 @@ export class CartLineDto {
 
   @ApiProperty({ description: 'In the requested currency.' }) unitPrice!: number;
   @ApiProperty({ type: Number, nullable: true }) compareAtPrice!: number | null;
-  @ApiProperty() stock!: number;
+
+  @ApiProperty({ description: 'Units that can be ordered now: stock minus units held for orders being paid.' })
+  stock!: number;
 
   @ApiProperty({ description: 'unitPrice × effectiveQuantity.' }) lineTotal!: number;
 }

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { InventoryError, normalizeItems, type ReserveItem } from './inventory.plan.js';
+import { InventoryError, normalizeItems, orderableStock, type ReserveItem } from './inventory.plan.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -49,7 +49,7 @@ export class InventoryService {
     return new Map(
       rows.map((row) => [
         row.id,
-        { available: Math.max(row.stock - row.reservedQty, 0), purchasable: row.productSeller.product.isPublished },
+        { available: orderableStock(row), purchasable: row.productSeller.product.isPublished },
       ]),
     );
   }

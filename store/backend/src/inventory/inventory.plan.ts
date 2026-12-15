@@ -58,3 +58,11 @@ export function normalizeItems(items: readonly ReserveItem[]): ReserveItem[] {
   // Plain code-unit order: the same on every machine, unlike locale-aware comparison.
   return [...merged].map(([variantId, quantity]) => ({ variantId, quantity })).sort((a, b) => (a.variantId < b.variantId ? -1 : a.variantId > b.variantId ? 1 : 0));
 }
+
+/**
+ * Units that can still be ordered: stock minus the units held for orders that are being paid, never below zero.
+ * The cart, the product page, the checkout quote and the reservation all use this one number.
+ */
+export function orderableStock(variant: { stock: number; reservedQty: number }): number {
+  return Math.max(variant.stock - variant.reservedQty, 0);
+}

@@ -25,6 +25,7 @@ import {
   type PaymentSplit,
 } from './order-totals.js';
 import { ShippingCalculator } from './shipping.js';
+import { orderableStock } from '../inventory/inventory.plan.js';
 
 type Tx = Prisma.TransactionClient;
 type VariantDb = Pick<Tx, 'productVariant'>;
@@ -133,7 +134,7 @@ async function readLines(db: VariantDb, cart: readonly { variantId: string; quan
       quantity,
       unitPriceUsdCents,
       lineTotalUsdCents: unitPriceUsdCents * BigInt(quantity),
-      available: Math.max(row.stock - row.reservedQty, 0),
+      available: orderableStock(row),
       purchasable: product.isPublished,
       snapshot: {
         productId: product.id,

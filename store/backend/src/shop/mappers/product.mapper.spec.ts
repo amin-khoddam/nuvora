@@ -1,6 +1,11 @@
-
 import { describe, expect, it } from 'vitest';
-import { dec, detailRow, EUR_RATE, productRow, USD_RATE } from '../../../test/helpers.js';
+import {
+  dec,
+  detailRow,
+  EUR_RATE,
+  productRow,
+  USD_RATE,
+} from '../../../test/helpers.js';
 import { toProductCard, toProductDetail } from './product.mapper.js';
 
 describe('toProductCard', () => {
@@ -44,16 +49,31 @@ describe('toProductCard', () => {
 
   it('defaults to the cheapest in-stock variant, and to null without variants', () => {
     const variants = [
-      { id: 'cheap-sold-out', priceUsd: dec(10), stock: 0 },
-      { id: 'cheap', priceUsd: dec(20), stock: 3 },
-      { id: 'pricey', priceUsd: dec(30), stock: 9 },
+      { id: 'cheap-sold-out', priceUsd: dec(10), stock: 0, reservedQty: 0 },
+      { id: 'cheap', priceUsd: dec(20), stock: 3, reservedQty: 0 },
+      { id: 'pricey', priceUsd: dec(30), stock: 9, reservedQty: 0 },
     ];
 
     expect(
-      toProductCard(productRow({ sellers: [{ variants }] }), 'en', USD_RATE).defaultVariantId,
+      toProductCard(productRow({ sellers: [{ variants }] }), 'en', USD_RATE)
+        .defaultVariantId,
     ).toBe('cheap');
 
-    expect(toProductCard(productRow({ sellers: [] }), 'en', USD_RATE).defaultVariantId).toBeNull();
+    expect(
+      toProductCard(productRow({ sellers: [] }), 'en', USD_RATE).defaultVariantId,
+    ).toBeNull();
+  });
+
+  it('treats units held for other orders as not available', () => {
+    const variants = [
+      { id: 'cheap-but-held', priceUsd: dec(10), stock: 3, reservedQty: 3 },
+      { id: 'pricey-and-free', priceUsd: dec(30), stock: 4, reservedQty: 1 },
+    ];
+
+    expect(
+      toProductCard(productRow({ sellers: [{ variants }] }), 'en', USD_RATE)
+        .defaultVariantId,
+    ).toBe('pricey-and-free');
   });
 });
 
@@ -98,9 +118,9 @@ describe('toProductDetail', () => {
   });
 
   it('falls back to the card image when there is no gallery', () => {
-    expect(toProductDetail(detailRow({ images: [] }), 'en', USD_RATE).gallery).toEqual([
-      'https://cdn.test/p1.png',
-    ]);
+    expect(
+      toProductDetail(detailRow({ images: [] }), 'en', USD_RATE).gallery,
+    ).toEqual(['https://cdn.test/p1.png']);
   });
 
   it('does not list sellers without colors', () => {

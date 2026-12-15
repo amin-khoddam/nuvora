@@ -73,7 +73,18 @@ export function productRow(overrides: Partial<ProductCardRow> = {}): ProductCard
     reviewCount: 12_000,
     categoryId: 'earbuds',
     createdAt: new Date('2026-02-10T00:00:00.000Z'),
-    sellers: [{ variants: [{ id: 'cvariantaaaaaaaaaaaaaaaaa', priceUsd: dec(249), stock: 24 }] }],
+    sellers: [
+      {
+        variants: [
+          {
+            id: 'cvariantaaaaaaaaaaaaaaaaa',
+            priceUsd: dec(249),
+            stock: 24,
+            reservedQty: 0,
+          },
+        ],
+      },
+    ],
     ...overrides,
   };
 }
@@ -89,7 +100,12 @@ export function detailRow(overrides: Partial<ProductDetailRow> = {}): ProductDet
     specs: [{ labelEn: 'Battery', labelFa: 'باتری', valueEn: '30 h', valueFa: '30 ساعت' }],
     sellers: [
       {
-        seller: { slug: 'nuvora', nameEn: 'Nuvora Official', nameFa: 'نووورا', rating: dec(4.9) },
+        seller: {
+          slug: 'nuvora',
+          nameEn: 'Nuvora Official',
+          nameFa: 'نووورا',
+          rating: dec(4.9),
+        },
         variants: [
           {
             colorKey: 'white',
@@ -100,6 +116,7 @@ export function detailRow(overrides: Partial<ProductDetailRow> = {}): ProductDet
             priceUsd: dec(249),
             compareAtPriceUsd: dec(299),
             stock: 24,
+            reservedQty: 0,
           },
         ],
       },

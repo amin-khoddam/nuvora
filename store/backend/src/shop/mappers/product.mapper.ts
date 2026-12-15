@@ -4,6 +4,7 @@ import type { ProductCardDto, ProductDetailDto } from '../dto/response.dto.js';
 import { pickCheapestVariant } from '../pricing.js';
 import { convertUsd, type CurrencyRate } from '../services/currency.util.js';
 import type { Locale } from '../shop.constants.js';
+import { orderableStock } from '../../inventory/inventory.plan.js';
 
 export const PRODUCT_CARD_SELECT = {
   id: true,
@@ -18,16 +19,28 @@ export const PRODUCT_CARD_SELECT = {
   reviewCount: true,
   categoryId: true,
   createdAt: true,
-  /** Only to pick `defaultVariantId`; ordered so the pick is deterministic. */
+  /**
+   * Only to pick `defaultVariantId`; ordered so the pick is deterministic.
+   */
   sellers: {
     orderBy: { sortOrder: 'asc' },
     select: {
-      variants: { orderBy: { sortOrder: 'asc' }, select: { id: true, priceUsd: true, stock: true } },
+      variants: {
+        orderBy: { sortOrder: 'asc' },
+        select: {
+          id: true,
+          priceUsd: true,
+          stock: true,
+          reservedQty: true,
+        },
+      },
     },
   },
 } satisfies Prisma.ProductSelect;
 
-export type ProductCardRow = Prisma.ProductGetPayload<{ select: typeof PRODUCT_CARD_SELECT }>;
+export type ProductCardRow = Prisma.ProductGetPayload<{
+  select: typeof PRODUCT_CARD_SELECT;
+}>;
 
 export const PRODUCT_DETAIL_SELECT = {
   ...PRODUCT_CARD_SELECT,
@@ -35,15 +48,30 @@ export const PRODUCT_DETAIL_SELECT = {
   descriptionFa: true,
   highlightsEn: true,
   highlightsFa: true,
-  images: { orderBy: { sortOrder: 'asc' }, select: { url: true } },
+  images: {
+    orderBy: { sortOrder: 'asc' },
+    select: { url: true },
+  },
   specs: {
     orderBy: { sortOrder: 'asc' },
-    select: { labelEn: true, labelFa: true, valueEn: true, valueFa: true },
+    select: {
+      labelEn: true,
+      labelFa: true,
+      valueEn: true,
+      valueFa: true,
+    },
   },
   sellers: {
     orderBy: { sortOrder: 'asc' },
     select: {
-      seller: { select: { slug: true, nameEn: true, nameFa: true, rating: true } },
+      seller: {
+        select: {
+          slug: true,
+          nameEn: true,
+          nameFa: true,
+          rating: true,
+        },
+      },
       variants: {
         orderBy: { sortOrder: 'asc' },
         select: {
@@ -55,27 +83,44 @@ export const PRODUCT_DETAIL_SELECT = {
           priceUsd: true,
           compareAtPriceUsd: true,
           stock: true,
+          reservedQty: true,
         },
       },
     },
   },
 } satisfies Prisma.ProductSelect;
 
-export type ProductDetailRow = Prisma.ProductGetPayload<{ select: typeof PRODUCT_DETAIL_SELECT }>;
+export type ProductDetailRow = Prisma.ProductGetPayload<{
+  select: typeof PRODUCT_DETAIL_SELECT;
+}>;
 
-function convertNullable(usd: { toNumber(): number } | null, rate: CurrencyRate): number | null {
+function convertNullable(
+  usd: { toNumber(): number } | null,
+  rate: CurrencyRate,
+): number | null {
   return usd === null ? null : convertUsd(usd.toNumber(), rate);
 }
 
-/** What the card's "add to cart" button adds: the variant its price comes from. */
+/**
+ * What the card's "add to cart" button adds: the variant its price comes from.
+ */
 function defaultVariantId(row: ProductCardRow): string | null {
   const variants = row.sellers.flatMap((seller) =>
-    seller.variants.map((variant) => ({ id: variant.id, priceUsd: variant.priceUsd.toNumber(), stock: variant.stock })),
+    seller.variants.map((variant) => ({
+      id: variant.id,
+      priceUsd: variant.priceUsd.toNumber(),
+      stock: orderableStock(variant),
+    })),
   );
+
   return pickCheapestVariant(variants)?.id ?? null;
 }
 
-export function toProductCard(row: ProductCardRow, locale: Locale, rate: CurrencyRate): ProductCardDto {
+export function toProductCard(
+  row: ProductCardRow,
+  locale: Locale,
+  rate: CurrencyRate,
+): ProductCardDto {
   return {
     id: row.id,
     slug: row.slug,
@@ -93,7 +138,11 @@ export function toProductCard(row: ProductCardRow, locale: Locale, rate: Currenc
   };
 }
 
-export function toProductDetail(row: ProductDetailRow, locale: Locale, rate: CurrencyRate): ProductDetailDto {
+export function toProductDetail(
+  row: ProductDetailRow,
+  locale: Locale,
+  rate: CurrencyRate,
+): ProductDetailDto {
   const gallery = row.images.map((image) => image.url);
 
   return {
@@ -112,16 +161,30 @@ export function toProductDetail(row: ProductDetailRow, locale: Locale, rate: Cur
         : [
           {
             id: offer.seller.slug,
-            name: localize(locale, offer.seller.nameEn, offer.seller.nameFa),
-            rating: offer.seller.rating === null ? null : offer.seller.rating.toNumber(),
+            name: localize(
+              locale,
+              offer.seller.nameEn,
+              offer.seller.nameFa,
+            ),
+            rating:
+              offer.seller.rating === null
+                ? null
+                : offer.seller.rating.toNumber(),
             colors: offer.variants.map((variant) => ({
               id: variant.colorKey,
               variantId: variant.id,
-              name: localize(locale, variant.colorNameEn, variant.colorNameFa),
+              name: localize(
+                locale,
+                variant.colorNameEn,
+                variant.colorNameFa,
+              ),
               hex: variant.hex,
               price: convertUsd(variant.priceUsd.toNumber(), rate),
-              compareAtPrice: convertNullable(variant.compareAtPriceUsd, rate),
-              stock: variant.stock,
+              compareAtPrice: convertNullable(
+                variant.compareAtPriceUsd,
+                rate,
+              ),
+              stock: orderableStock(variant),
             })),
           },
         ],

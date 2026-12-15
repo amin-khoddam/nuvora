@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { InventoryError, MAX_LINES, normalizeItems, type InventoryErrorCode } from './inventory.plan.js';
+import { orderableStock } from './inventory.plan.js';
 
 function codeOf(action: () => unknown): InventoryErrorCode {
   try {
@@ -45,5 +46,17 @@ describe('normalizeItems', () => {
 
     expect(normalizeItems(lines(MAX_LINES))).toHaveLength(MAX_LINES);
     expect(codeOf(() => normalizeItems(lines(MAX_LINES + 1)))).toBe('INVALID_ITEMS');
+  });
+});
+
+describe('orderableStock', () => {
+  it('is stock minus what is held for orders being paid', () => {
+    expect(orderableStock({ stock: 5, reservedQty: 0 })).toBe(5);
+    expect(orderableStock({ stock: 5, reservedQty: 3 })).toBe(2);
+    expect(orderableStock({ stock: 5, reservedQty: 5 })).toBe(0);
+  });
+
+  it('is never negative', () => {
+    expect(orderableStock({ stock: 2, reservedQty: 9 })).toBe(0);
   });
 });
