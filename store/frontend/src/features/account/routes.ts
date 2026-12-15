@@ -2,6 +2,7 @@
 export const accountRoutes = {
   profile: "/account",
   cart: "/account/cart",
+  orders: "/account/orders",
   addresses: "/account/addresses",
   wishlist: "/account/wishlist",
   security: "/account/security",

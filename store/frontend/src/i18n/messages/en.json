@@ -673,6 +673,7 @@
       "label": "Account sections",
       "profile": "Personal information",
       "cart": "Shopping cart",
+      "orders": "Orders",
       "addresses": "My addresses",
       "wishlist": "Wishlist",
       "security": "Account security",
@@ -684,11 +685,7 @@
       "signOutFailed": "Couldn't sign out. Please try again."
     },
     "financial": {
-      "title": "Financial",
-      "empty": {
-        "title": "Nothing here yet",
-        "description": "Your balance, payments and transactions will appear here once they are available."
-      }
+      "title": "Financial"
     },
     "profile": {
       "title": "Personal information",
@@ -964,6 +961,145 @@
       "network": "Can't reach the server. Check your connection.",
       "generic": "Something went wrong. Please try again.",
       "orderEnded": "This order has ended. Review your cart and try again."
+    }
+  },
+  "orders": {
+    "title": "My orders",
+    "order": "Order #{number}",
+    "placedOn": "Placed {date}",
+    "items": "{count} items",
+    "pagination": "Orders pages",
+    "page": "Page {page} of {pages}",
+    "previous": "Previous",
+    "next": "Next",
+    "back": "All orders",
+    "empty": { "title": "No orders yet", "description": "Orders you place will show up here.", "cta": "Start shopping" },
+    "notFound": { "title": "Order not found", "description": "This order doesn't exist or isn't yours." },
+    "status": {
+      "PENDING_PAYMENT": "Awaiting payment",
+      "PAYMENT_PROCESSING": "Payment in progress",
+      "PAID": "Paid",
+      "PAYMENT_FAILED": "Payment failed",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
+    },
+    "detail": {
+      "items": "Items",
+      "quantity": "Qty {count}",
+      "delivery": "Delivery",
+      "address": "Delivery address",
+      "payment": "Payment",
+      "subtotal": "Products",
+      "shipping": "Shipping",
+      "free": "Free",
+      "discount": "Discount",
+      "total": "Total",
+      "wallet": "Paid from wallet",
+      "gateway": "Paid at the payment page",
+      "payBefore": "Complete the payment before {time}. After that your items are released.",
+      "processing": "Your payment is being confirmed and this page updates by itself. If it isn't completed by {time}, your items are released.",
+      "continuePayment": "Continue payment",
+      "working": "Please wait…",
+      "cancel": "Cancel order",
+      "cancelTitle": "Cancel this order?",
+      "cancelDescription": "Your items and delivery slot are released, and any wallet money held for this order goes back to your wallet.",
+      "cancelConfirm": "Cancel order",
+      "cancelKeep": "Keep order"
+    },
+    "errors": {
+      "notFound": "This order doesn't exist.",
+      "orderNotPayable": "This order can no longer be paid.",
+      "orderExpired": "The time to pay this order has run out.",
+      "paymentInProgress": "Your payment is being started. Try again in a moment.",
+      "cancelWithBank": "The payment has already started. Finish or cancel it on the payment page; unpaid orders are released automatically.",
+      "notCancellable": "This order can no longer be cancelled.",
+      "gatewayUnavailable": "The payment page is unavailable right now. Please try again.",
+      "tooManyRequests": "Too many attempts. Please wait a moment.",
+      "network": "Can't reach the server. Check your connection.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "gateway": {
+    "metaTitle": "Payment page",
+    "title": "Payment page",
+    "subtitle": "Test bank",
+    "testNotice": "This is a simulated bank page for testing. No real money is moved.",
+    "success": "Pay successfully",
+    "failure": "Payment failed",
+    "cancel": "Cancel payment",
+    "working": "Please wait…",
+    "invalid": { "title": "This payment link isn't valid", "description": "Open the payment page again from your order.", "cta": "Go to my orders" },
+    "errors": {
+      "unavailable": "The test payment page is switched off.",
+      "paymentNotFound": "This payment doesn't exist or has expired.",
+      "decided": "A different choice was already made for this payment.",
+      "conflict": "This payment is no longer waiting for the bank.",
+      "bankDown": "The bank couldn't be reached. Try again in a moment.",
+      "tooManyRequests": "Too many attempts. Please wait a moment.",
+      "network": "Can't reach the server. Check your connection.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "finance": {
+    "balance": {
+      "available": "Available balance",
+      "held": "Reserved for open orders: {amount}",
+      "total": "Total balance: {amount}",
+      "usdNote": "Your wallet is kept in US dollars ({amount}). Amounts are shown in {currency}.",
+      "addMoney": "Add money"
+    },
+    "topUp": {
+      "title": "Add money to your wallet",
+      "description": "You'll pay on the payment page. The money is added only after the payment is confirmed.",
+      "amount": "Amount ({currency})",
+      "placeholder": "e.g. {example}",
+      "presets": "Quick amounts",
+      "limits": "Between $1 and $10,000, or the equivalent in your currency.",
+      "approx": "About {amount} in your wallet",
+      "continue": "Continue to payment",
+      "redirecting": "Please wait…",
+      "checks": {
+        "invalid": "Enter a plain amount such as 25 or 25.50.",
+        "tooPrecise": "{currency} allows at most {digits} decimal places.",
+        "wholeOnly": "{currency} amounts must be whole numbers."
+      },
+      "errors": {
+        "tooLow": "The minimum top-up is $1 (or the equivalent).",
+        "tooHigh": "The maximum top-up is $10,000 (or the equivalent).",
+        "tooPrecise": "This currency doesn't allow that many decimal places.",
+        "invalid": "Enter a plain amount such as 25 or 25.50.",
+        "rateUnavailable": "Top-ups in this currency are unavailable right now. Choose another currency.",
+        "tooManyPending": "You have several unfinished top-ups. Finish them or wait a few minutes.",
+        "gatewayUnavailable": "The payment page is unavailable right now. Please try again.",
+        "tooManyRequests": "Too many attempts. Please wait a moment.",
+        "network": "Can't reach the server. Check your connection.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "result": {
+      "success": "Your wallet was topped up.",
+      "failed": "The payment didn't go through. No money was added.",
+      "cancelled": "The payment was cancelled. No money was added.",
+      "pending": "We're still confirming your payment. Your balance will update shortly.",
+      "dismiss": "Dismiss"
+    },
+    "transactions": {
+      "title": "Transactions",
+      "empty": "No transactions yet.",
+      "pagination": "Transactions pages",
+      "page": "Page {page} of {pages}",
+      "previous": "Previous",
+      "next": "Next",
+      "balanceAfter": "Balance after: {amount}",
+      "original": "Paid {amount} (1 USD = {rate} {currency})",
+      "order": "View order",
+      "types": {
+        "TOPUP_CREDIT": "Top-up",
+        "ORDER_HOLD": "Reserved for an order",
+        "ORDER_CAPTURE": "Paid for an order",
+        "ORDER_RELEASE": "Reservation released",
+        "ORDER_REFUND": "Refund to wallet"
+      }
     }
   }
 }

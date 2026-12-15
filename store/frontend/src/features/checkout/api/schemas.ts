@@ -114,3 +114,23 @@ export const startedPaymentSchema = z.object({
 });
 export type StartedPayment = z.infer<typeof startedPaymentSchema>;
 export const startedPaymentResponseSchema = z.object({ data: startedPaymentSchema });
+
+export const MOCK_DECISIONS = ["SUCCESS", "FAILURE", "CANCEL"] as const;
+export type MockDecision = (typeof MOCK_DECISIONS)[number];
+
+/** What a bank sends back to the callback: a reference, a claimed status and an HMAC signature. */
+export const signedCallbackSchema = z.object({
+  authority: z.string(),
+  status: z.enum(["OK", "FAILED", "CANCELLED"]),
+  signature: z.string(),
+});
+export type SignedCallback = z.infer<typeof signedCallbackSchema>;
+export const decisionResponseSchema = z.object({ data: signedCallbackSchema });
+
+export const callbackOutcomeSchema = z.object({
+  status: z.enum(["PENDING", "PROCESSING", "SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED"]),
+  purpose: z.enum(["ORDER", "WALLET_TOPUP"]),
+  orderId: z.string().nullable(),
+});
+export type CallbackOutcome = z.infer<typeof callbackOutcomeSchema>;
+export const callbackResponseSchema = z.object({ data: callbackOutcomeSchema });

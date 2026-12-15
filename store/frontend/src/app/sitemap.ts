@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { env } from "@/config/env";
 import { routing } from "@/i18n/routing";
 
-const INDEXABLE_PATHS = ["", "/wallet"] as const;
+const INDEXABLE_PATHS = [""] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return routing.locales.flatMap((locale) =>

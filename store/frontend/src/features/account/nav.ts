@@ -1,10 +1,11 @@
-import { Heart, MapPin, ShieldCheck, ShoppingCart, User, Wallet } from "lucide-react";
+import { Heart, MapPin, Package, ShieldCheck, ShoppingCart, User, Wallet } from "lucide-react";
 import { accountRoutes } from "./routes";
 
 /** Sidebar order. `id` is also the translation key under `panel.nav`. */
 export const accountNavItems = [
   { id: "profile", href: accountRoutes.profile, Icon: User },
   { id: "cart", href: accountRoutes.cart, Icon: ShoppingCart },
+  { id: "orders", href: accountRoutes.orders, Icon: Package },
   { id: "addresses", href: accountRoutes.addresses, Icon: MapPin },
   { id: "wishlist", href: accountRoutes.wishlist, Icon: Heart },
   { id: "security", href: accountRoutes.security, Icon: ShieldCheck },

@@ -13,4 +13,9 @@ describe("isNavItemActive", () => {
     expect(isNavItemActive("/account/addresses-old", "/account/addresses")).toBe(false);
     expect(isNavItemActive("/account/cart", "/account/wishlist")).toBe(false);
   });
+
+  it("keeps the orders tab active on an order's own page", () => {
+    expect(isNavItemActive("/account/orders/cabc123", "/account/orders")).toBe(true);
+    expect(isNavItemActive("/account/orders-archive", "/account/orders")).toBe(false);
+  });
 });
