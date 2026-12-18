@@ -12,6 +12,7 @@ import { QueryError } from "@/features/shop/components/query-feedback";
 import { formatPrice } from "@/features/shop/lib/format";
 import type { CurrencyCode } from "@/features/shop/types";
 import { Link } from "@/i18n/navigation";
+import { shimmerClass } from "@/lib/shimmer";
 import { cn } from "@/lib/utils";
 import type { CartLine, CartLineStatus } from "../api/schemas";
 import { MAX_CART_QUANTITY } from "../constants";
@@ -74,12 +75,12 @@ interface CartLineItemProps {
 }
 
 function CartLineItem({
-                        line,
-                        currency,
-                        isUpdating,
-                        disabled,
-                        onChange,
-                      }: CartLineItemProps) {
+  line,
+  currency,
+  isUpdating,
+  disabled,
+  onChange,
+}: CartLineItemProps) {
   const t = useTranslations("cart");
 
   const isAvailable = line.status === "available";
@@ -200,8 +201,8 @@ function CartLineItem({
 }
 
 export function CartPageView({
-                               embedded = false,
-                             }: {
+  embedded = false,
+}: {
   embedded?: boolean;
 }) {
   const t = useTranslations("cart");
@@ -259,6 +260,7 @@ export function CartPageView({
           className={cn(
             "flex flex-col gap-4",
             embedded ? "xl:sticky xl:top-24" : "lg:sticky lg:top-24",
+            isMutating && shimmerClass,
           )}
         >
           <h2 className="font-display text-lg font-semibold">

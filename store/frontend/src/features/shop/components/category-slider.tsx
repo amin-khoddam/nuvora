@@ -7,6 +7,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import { Surface } from "@/components/ui/surface";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 import { useSwiperNav } from "../hooks/use-swiper-nav";
 import type { Category } from "../types";
 import { CarouselArrows } from "./carousel-arrows";
@@ -21,16 +22,20 @@ const SLIDES_PER_VIEW_BREAKPOINTS = {
 interface CategorySliderProps {
   categories: Category[];
   getHref: (category: Category) => string;
+  isElevated?: boolean;
 }
 
-/** Used for the homepage "Shop by Category" and for the sub-categories of a category page. */
-export function CategorySlider({ categories, getHref }: CategorySliderProps) {
+/** Used for the homepage and for the sub-categories of a category page. */
+export function CategorySlider({
+                                 categories,
+                                 getHref,
+                                 isElevated = true,
+                               }: CategorySliderProps) {
   const { swiper, edges, swiperProps } = useSwiperNav();
 
   return (
     <div className="relative">
       <Swiper
-        // Remount when the set of categories changes (e.g. navigating one level deeper).
         key={categories.map((category) => category.id).join("|")}
         className="shadow-bleed"
         modules={[A11y]}
@@ -45,15 +50,33 @@ export function CategorySlider({ categories, getHref }: CategorySliderProps) {
               href={getHref(category)}
               className="group block h-full rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring"
             >
-              <Surface padding="none" interactive className="flex h-full flex-col items-center gap-2 p-3">
+              <Surface
+                padding="none"
+                interactive
+                className={cn(
+                  "flex h-full flex-col items-center gap-2 p-3",
+                  !isElevated && "shadow-none hover:shadow-none",
+                )}
+              >
                 <span className="relative grid size-16 place-items-center">
                   {category.image ? (
-                    <Image src={category.image} alt="" fill sizes="64px" className="object-contain" />
+                    <Image
+                      src={category.image}
+                      alt=""
+                      fill
+                      sizes="64px"
+                      className="object-contain"
+                    />
                   ) : (
-                    <LayoutGrid className="size-7 text-muted-foreground" aria-hidden />
+                    <LayoutGrid
+                      className="size-7 text-muted-foreground"
+                      aria-hidden
+                    />
                   )}
                 </span>
-                <span className="text-center text-sm font-medium">{category.name}</span>
+                <span className="text-center text-sm font-medium">
+                  {category.name}
+                </span>
               </Surface>
             </Link>
           </SwiperSlide>

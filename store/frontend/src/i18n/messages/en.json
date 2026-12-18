@@ -1028,6 +1028,8 @@
     "failure": "Payment failed",
     "cancel": "Cancel payment",
     "working": "Please wait…",
+    "retry": "Send the result again",
+    "retryNote": "Your choice was recorded, but it couldn't be reported yet. Try again.",
     "invalid": { "title": "This payment link isn't valid", "description": "Open the payment page again from your order.", "cta": "Go to my orders" },
     "errors": {
       "unavailable": "The test payment page is switched off.",

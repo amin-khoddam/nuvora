@@ -93,6 +93,7 @@ export function AddressesView() {
         {addresses.map((address) => (
           <li key={address.id}>
             <AddressCard
+              isLoading={setDefault.isPending && (address.id === setDefault.variables || address.isDefault)}
               address={address}
               countryName={countryName(address.country)}
               isBusy={setDefault.isPending || remove.isPending}

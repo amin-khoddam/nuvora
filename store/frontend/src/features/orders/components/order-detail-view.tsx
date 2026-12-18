@@ -19,7 +19,7 @@ import { checkoutRoutes } from "@/features/checkout/routes";
 import { QueryError } from "@/features/shop/components/query-feedback";
 import { Link } from "@/i18n/navigation";
 import { toApiError } from "@/lib/api/errors";
-import { DATE_FORMAT, DATE_TIME_FORMAT } from "@/lib/date-format";
+import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { useCancelOrder, useContinuePayment, useOrder } from "../hooks/use-orders";
 import { getOrderErrorKey } from "../lib/order-errors";
 import { canCancelOrder, canContinuePayment, shortOrderNumber } from "../lib/status";
@@ -53,6 +53,7 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
   const { currency, totals } = order;
   const showContinue = canContinuePayment(order);
   const showCancel = canCancelOrder(order);
+
   // Kept busy after the redirect starts, so the button cannot be pressed again while the page unloads.
   const payBusy = pay.isPending || pay.isSuccess;
   const errorKey = pay.isError ? getOrderErrorKey(pay.error, "pay") : cancel.isError ? getOrderErrorKey(cancel.error, "cancel") : null;
@@ -71,7 +72,9 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold sm:text-3xl">{t("order", { number: shortOrderNumber(order.id) })}</h1>
-          <p className="text-sm text-muted-foreground">{t("placedOn", { date: format.dateTime(new Date(order.createdAt), DATE_TIME_FORMAT) })}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("placedOn", { date: format.dateTime(new Date(order.createdAt), DATE_TIME_FORMAT) })}
+          </p>
         </div>
         <OrderStatusBadge status={order.status} />
       </div>
@@ -81,6 +84,7 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
           {t("detail.payBefore", { time: format.dateTime(new Date(order.expiresAt), DATE_TIME_FORMAT) })}
         </p>
       ) : null}
+
       {order.status === "PAYMENT_PROCESSING" ? (
         <p role="status" className="rounded-xl border border-border/70 bg-muted/40 p-3 text-sm">
           {t("detail.processing", { time: format.dateTime(new Date(order.expiresAt), DATE_TIME_FORMAT) })}
@@ -94,6 +98,7 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
               {payBusy ? t("detail.working") : t("detail.continuePayment")}
             </Button>
           ) : null}
+
           {showCancel ? (
             <Button variant="outline" size="xl" className="rounded-full" disabled={payBusy} onClick={() => setIsConfirmOpen(true)}>
               {t("detail.cancel")}
@@ -101,6 +106,7 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
           ) : null}
         </div>
       ) : null}
+
       {errorKey ? <FormMessage tone="error">{t(`errors.${errorKey}`)}</FormMessage> : null}
 
       <Card title={t("detail.items")}>
@@ -110,6 +116,7 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
               <div className="relative size-16 shrink-0 rounded-lg bg-muted/40">
                 <Image src={item.product.image} alt="" fill sizes="64px" className="object-contain p-1" />
               </div>
+
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{item.product.name}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
@@ -121,6 +128,7 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
                   {t("detail.quantity", { count: String(item.quantity) })}
                 </p>
               </div>
+
               <MoneyText value={item.lineTotal} currency={currency} className="shrink-0 text-sm font-semibold" />
             </li>
           ))}
@@ -130,7 +138,15 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
       <div className="grid gap-4 md:grid-cols-2">
         <Card title={t("detail.delivery")}>
           <p className="text-sm">
-            {format.dateTime(asDate(order.delivery.date), { ...DATE_FORMAT, timeZone: "UTC", weekday: "long" })}
+            {format.dateTime(asDate(order.delivery.date), {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              calendar: "gregory",
+              numberingSystem: "latn",
+              timeZone: "UTC",
+            })}
             <span dir="ltr" className="mt-0.5 block text-muted-foreground">
               {order.delivery.from} – {order.delivery.to}
             </span>
@@ -159,9 +175,15 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
           <Row label={t("detail.subtotal")}>
             <MoneyText value={totals.subtotal} currency={currency} />
           </Row>
+
           <Row label={t("detail.shipping")}>
-            {isZeroAmount(totals.shipping.usd) ? <span className="text-success">{t("detail.free")}</span> : <MoneyText value={totals.shipping} currency={currency} />}
+            {isZeroAmount(totals.shipping.usd) ? (
+              <span className="text-success">{t("detail.free")}</span>
+            ) : (
+              <MoneyText value={totals.shipping} currency={currency} />
+            )}
           </Row>
+
           {!isZeroAmount(totals.discount.usd) ? (
             <Row label={order.coupon ? `${t("detail.discount")} (${order.coupon.code})` : t("detail.discount")}>
               <span className="text-success">
@@ -169,15 +191,19 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
               </span>
             </Row>
           ) : null}
+
           <div className="my-1 h-px bg-border" />
+
           <Row label={t("detail.total")} strong>
             <MoneyText value={totals.total} currency={currency} />
           </Row>
+
           {!isZeroAmount(totals.wallet.usd) ? (
             <Row label={t("detail.wallet")}>
               <MoneyText value={totals.wallet} currency={currency} />
             </Row>
           ) : null}
+
           {!isZeroAmount(totals.gateway.usd) ? (
             <Row label={t("detail.gateway")}>
               <MoneyText value={totals.gateway} currency={currency} />
@@ -194,7 +220,10 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
         confirmLabel={t("detail.cancelConfirm")}
         cancelLabel={t("detail.cancelKeep")}
         isPending={cancel.isPending}
-        onConfirm={() => cancel.mutate(undefined, { onSuccess: () => setIsConfirmOpen(false), onError: () => setIsConfirmOpen(false) })}
+        onConfirm={() => cancel.mutate(undefined, {
+          onSuccess: () => setIsConfirmOpen(false),
+          onError: () => setIsConfirmOpen(false),
+        })}
       />
     </div>
   );
@@ -207,6 +236,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
 
   if (order.isError) {
     const status = toApiError(order.error).status;
+
     if (status === 404 || status === 400) {
       return (
         <Surface className="flex flex-col items-center gap-3 py-14 text-center">
@@ -219,6 +249,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
         </Surface>
       );
     }
+
     return <QueryError error={order.error} onRetry={() => void order.refetch()} />;
   }
 

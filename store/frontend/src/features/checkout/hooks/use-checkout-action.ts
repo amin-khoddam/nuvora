@@ -5,6 +5,7 @@ import type { QuotedPreview } from "./use-checkout-queries";
 import type { CheckoutFlow } from "./use-checkout-flow";
 import type { SubmitOrder } from "./use-submit-order";
 import { isZeroAmount } from "../lib/money";
+import { paymentSplit } from "../lib/payment-split";
 
 export interface CheckoutAction {
   label: string;
@@ -21,22 +22,53 @@ interface Options {
 }
 
 /** The one primary action of the page: "continue" on step 1, "pay" on step 2. Shown in the summary card and in the mobile bar. */
-export function useCheckoutAction({ flow, preview, submit, onContinue }: Options): CheckoutAction {
+export function useCheckoutAction({
+                                    flow,
+                                    preview,
+                                    submit,
+                                    onContinue,
+                                  }: Options): CheckoutAction {
   const t = useTranslations("checkout.actions");
 
   if (flow.step === 1) {
-    return { label: t("continue"), disabled: !(flow.step1Valid && flow.isFresh), busy: false, run: onContinue };
+    return {
+      label: t("continue"),
+      disabled: !(flow.step1Valid && flow.isFresh),
+      busy: false,
+      run: onContinue,
+    };
   }
 
-  const walletCoversAll = flow.paymentMethod === "WALLET" && isZeroAmount(preview.payment.gateway.usd);
-  const ready = flow.isFresh && preview.canCheckout && flow.addressId !== null && flow.slot !== null && flow.date !== null;
+  const split = paymentSplit(flow.paymentMethod, preview);
+  const walletCoversAll =
+    flow.paymentMethod === "WALLET" && isZeroAmount(split.gateway.usd);
+
+  const ready =
+    flow.isFresh &&
+    preview.canCheckout &&
+    flow.addressId !== null &&
+    flow.slot !== null &&
+    flow.date !== null;
 
   return {
-    label: submit.isBusy ? t("paying") : walletCoversAll ? t("placeOrder") : t("pay"),
+    label: submit.isBusy
+      ? t("paying")
+      : walletCoversAll
+        ? t("placeOrder")
+        : t("pay"),
     disabled: !ready || submit.isBusy,
     busy: submit.isBusy,
     run: () => {
-      if (!ready || submit.isBusy || flow.addressId === null || flow.slot === null || flow.date === null) return;
+      if (
+        !ready ||
+        submit.isBusy ||
+        flow.addressId === null ||
+        flow.slot === null ||
+        flow.date === null
+      ) {
+        return;
+      }
+
       submit.submit({
         addressId: flow.addressId,
         delivery: { date: flow.date, slot: flow.slot },

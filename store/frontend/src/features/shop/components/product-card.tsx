@@ -10,29 +10,45 @@ import { shopRoutes } from "@/config/shop";
 import { useCartLine } from "@/features/cart/hooks/use-cart";
 import { useWishlistItem } from "@/features/cart/hooks/use-wishlist";
 import { Link } from "@/i18n/navigation";
+import { shimmerClass } from "@/lib/shimmer";
 import { cn } from "@/lib/utils";
 import { formatCompactNumber, formatPrice } from "../lib/format";
 import type { Product } from "../types";
 
 interface ProductCardProps {
   product: Product;
-  /** Shows the "-15%" badge. On for Featured, off for New Arrivals. */
   showDiscountBadge?: boolean;
-  /** Loads the image eagerly. Use for cards that are above the fold (LCP candidates). */
   isAboveFold?: boolean;
+  /** The shadow shows only where the card sits in the shop catalog, not on the home page. */
+  isElevated?: boolean;
+  /** The whole card is veiled while the list it belongs to is being refreshed. */
+  isLoading?: boolean;
 }
 
 export function ProductCard({
                               product,
                               showDiscountBadge = false,
                               isAboveFold = false,
+                              isElevated = true,
+                              isLoading = false,
                             }: ProductCardProps) {
   const t = useTranslations("shop.product");
   const wishlist = useWishlistItem(product.id);
   const cartLine = useCartLine(product.defaultVariantId);
 
+  const isBusy = isLoading || wishlist.isPending;
+
   return (
-    <Surface padding="sm" interactive className="relative flex h-full flex-col">
+    <Surface
+      padding="sm"
+      interactive
+      aria-busy={isBusy || undefined}
+      className={cn(
+        "relative flex h-full flex-col",
+        !isElevated && "shadow-none hover:shadow-none",
+        isBusy && shimmerClass,
+      )}
+    >
       {showDiscountBadge && product.discountPercent !== null ? (
         <span className="tabular-amount absolute start-4 top-4 z-10 rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-medium text-destructive">
           -{product.discountPercent}%
@@ -44,11 +60,13 @@ export function ProductCard({
         size="icon-sm"
         className="absolute end-3 top-3 z-10 rounded-full text-muted-foreground"
         aria-pressed={wishlist.isWishlisted}
+        aria-busy={wishlist.isPending || undefined}
         aria-label={
           wishlist.isWishlisted
             ? t("removeFromWishlist")
             : t("addToWishlist")
         }
+        disabled={wishlist.isPending}
         onClick={wishlist.toggle}
       >
         <Heart
@@ -136,9 +154,20 @@ export function ProductCard({
   );
 }
 
-export function ProductCardSkeleton() {
+export function ProductCardSkeleton({
+                                      isElevated = true,
+                                    }: {
+  isElevated?: boolean;
+}) {
   return (
-    <Surface padding="sm" aria-hidden className="flex flex-col gap-3">
+    <Surface
+      padding="sm"
+      aria-hidden
+      className={cn(
+        "flex flex-col gap-3",
+        !isElevated && "shadow-none hover:shadow-none",
+      )}
+    >
       <Skeleton className="aspect-[4/3] w-full rounded-xl" />
       <Skeleton className="h-4 w-3/4" />
       <Skeleton className="h-5 w-1/2" />

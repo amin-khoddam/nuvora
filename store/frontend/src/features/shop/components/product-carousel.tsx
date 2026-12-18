@@ -3,55 +3,67 @@
 import { A11y } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
-import { cn } from "@/lib/utils";
 import { useSwiperNav } from "../hooks/use-swiper-nav";
 import type { Product } from "../types";
 import { CarouselArrows } from "./carousel-arrows";
 import { ProductCard } from "./product-card";
-import { shimmerClass } from "@/lib/shimmer";
 
 /** Highest `slidesPerView` in the breakpoints below; loop needs more slides than this. */
 const MAX_SLIDES_PER_VIEW = 4;
 
 interface ProductCarouselProps {
-    products: Product[];
-    showDiscountBadge?: boolean;
-    /** Dims the carousel while fresh data for a new currency is loading. */
-    isStale?: boolean;
+  products: Product[];
+  showDiscountBadge?: boolean;
+  /** Marks product cards as refreshing while fresh data is loading. */
+  isStale?: boolean;
+  /** Controls whether product cards have a shadow. */
+  isElevated?: boolean;
 }
 
-export function ProductCarousel({ products, showDiscountBadge = false, isStale = false }: ProductCarouselProps) {
-    const { swiper, swiperProps } = useSwiperNav();
+export function ProductCarousel({
+                                  products,
+                                  showDiscountBadge = false,
+                                  isStale = false,
+                                  isElevated = true,
+                                }: ProductCarouselProps) {
+  const { swiper, swiperProps } = useSwiperNav();
 
-    // With few products there is nothing to scroll to, so loop and arrows are skipped.
-    const isScrollable = products.length > MAX_SLIDES_PER_VIEW;
+  // With few products there is nothing to scroll to, so loop and arrows are skipped.
+  const isScrollable = products.length > MAX_SLIDES_PER_VIEW;
 
-    return (
-        <div className="relative">
-            <Swiper
-                // Remounts when the set of products changes: Swiper's loop clones slides once at init.
-                key={products.map((product) => product.id).join("|")}
-                className={cn("shadow-bleed", isStale && shimmerClass)}
-                modules={[A11y]}
-                slidesPerView={1.2}
-                spaceBetween={16}
-                breakpoints={{
-                    640: { slidesPerView: 2 },
-                    768: { slidesPerView: 3 },
-                    1024: { slidesPerView: MAX_SLIDES_PER_VIEW },
-                }}
-                {...swiperProps}
-            >
-                {products.map((product) => (
-                    <SwiperSlide key={product.id} className="h-auto!">
-                        <ProductCard product={product} showDiscountBadge={showDiscountBadge} />
-                    </SwiperSlide>
-                ))}
-            </Swiper>
+  return (
+    <div className="relative">
+      <Swiper
+        key={products.map((product) => product.id).join("|")}
+        className="shadow-bleed"
+        modules={[A11y]}
+        slidesPerView={1.2}
+        spaceBetween={16}
+        breakpoints={{
+          640: { slidesPerView: 2 },
+          768: { slidesPerView: 3 },
+          1024: { slidesPerView: MAX_SLIDES_PER_VIEW },
+        }}
+        {...swiperProps}
+      >
+        {products.map((product) => (
+          <SwiperSlide key={product.id} className="h-auto!">
+            <ProductCard
+              product={product}
+              showDiscountBadge={showDiscountBadge}
+              isElevated={isElevated}
+              isLoading={isStale}
+            />
+          </SwiperSlide>
+        ))}
+      </Swiper>
 
-            {isScrollable ? (
-                <CarouselArrows onPrevious={() => swiper?.slidePrev()} onNext={() => swiper?.slideNext()} />
-            ) : null}
-        </div>
-    );
+      {isScrollable ? (
+        <CarouselArrows
+          onPrevious={() => swiper?.slidePrev()}
+          onNext={() => swiper?.slideNext()}
+        />
+      ) : null}
+    </div>
+  );
 }

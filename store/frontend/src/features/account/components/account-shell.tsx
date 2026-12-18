@@ -16,8 +16,8 @@ function revealInList(element: HTMLElement | null) {
 }
 
 /**
- * Shared frame of every panel page. From `lg` up: a sticky sidebar. Below it: a
- * horizontally scrollable tab list, so the content keeps the full width.
+ * Shared frame of every panel page. From lg up: a sticky sidebar.
+ * Below it: a horizontally scrollable tab list, so the content keeps the full width.
  */
 export function AccountShell({ children }: { children: ReactNode }) {
   const t = useTranslations("panel.nav");
@@ -56,7 +56,10 @@ export function AccountShell({ children }: { children: ReactNode }) {
           </Surface>
         </aside>
 
-        <nav aria-label={t("label")} className="min-w-0 lg:hidden">
+        <nav
+          aria-label={t("label")}
+          className="min-w-0 lg:hidden"
+        >
           <ul className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-8 sm:px-8 [&::-webkit-scrollbar]:hidden">
             {accountNavItems.map(({ id, href, Icon }) => {
               const isActive = isNavItemActive(pathname, href);

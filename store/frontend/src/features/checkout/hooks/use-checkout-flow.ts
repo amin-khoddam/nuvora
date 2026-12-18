@@ -33,11 +33,12 @@ export function useCheckoutFlow() {
     () => ({
       ...(addressId ? { addressId } : {}),
       ...(date && slot ? { delivery: { date, slot } } : {}),
-      paymentMethod: store.paymentMethod,
+      // Always quoted wallet-first: the method only decides how that quote is read (see `paymentSplit`), so choosing one needs no request.
+      paymentMethod: "WALLET",
       ...(store.coupon ? { couponCode: store.coupon } : {}),
       currency,
     }),
-    [addressId, date, slot, store.paymentMethod, store.coupon, currency],
+    [addressId, date, slot, store.coupon, currency],
   );
 
   const preview = usePreview(input, pendingGuest, hydrated && addresses.isSuccess && slots.isSuccess);

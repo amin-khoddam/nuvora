@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Landmark } from "lucide-react";
@@ -8,7 +9,7 @@ import { Surface } from "@/components/ui/surface";
 import { FormMessage } from "@/features/auth/components/form-feedback";
 import { Link, useRouter } from "@/i18n/navigation";
 import { gatewayService } from "../api/gateway.service";
-import type { MockDecision } from "../api/schemas";
+import type { MockDecision, SignedCallback } from "../api/schemas";
 import { useGatewayAuthority } from "../hooks/use-gateway-authority";
 import { destinationAfterPayment, getGatewayErrorKey } from "../lib/gateway";
 import { checkoutRoutes } from "../routes";
@@ -23,10 +24,15 @@ export function GatewayView() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
+  // Once the bank has answered, only that answer can be reported again; a different choice is no longer possible.
+  const [signed, setSigned] = useState<SignedCallback | null>(null);
+
   const settle = useMutation({
     mutationFn: async (result: MockDecision) => {
       if (authority === null) throw new Error("No payment reference");
-      return gatewayService.callback(await gatewayService.decide(authority, result));
+      const payload = signed ?? (await gatewayService.decide(authority, result));
+      setSigned(payload);
+      return gatewayService.callback(payload);
     },
     onSuccess: (outcome) => {
       // Orders, the wallet, the cart and the quote all changed: whatever shows them is read again.
@@ -68,17 +74,28 @@ export function GatewayView() {
         {t("testNotice")}
       </p>
 
-      <div className="flex flex-col gap-2">
-        <Button size="xl" className="w-full rounded-full" disabled={isLocked} aria-busy={settle.isPending || undefined} onClick={() => settle.mutate("SUCCESS")}>
-          {settle.isPending ? t("working") : t("success")}
-        </Button>
-        <Button variant="outline" size="xl" className="w-full rounded-full" disabled={isLocked} onClick={() => settle.mutate("FAILURE")}>
-          {t("failure")}
-        </Button>
-        <Button variant="ghost" size="xl" className="w-full rounded-full" disabled={isLocked} onClick={() => settle.mutate("CANCEL")}>
-          {t("cancel")}
-        </Button>
-      </div>
+      {signed === null || settle.isSuccess ? (
+        <div className="flex flex-col gap-2">
+          <Button size="xl" className="w-full rounded-full" disabled={isLocked} aria-busy={settle.isPending || undefined} onClick={() => settle.mutate("SUCCESS")}>
+            {settle.isPending ? t("working") : t("success")}
+          </Button>
+          <Button variant="outline" size="xl" className="w-full rounded-full" disabled={isLocked} onClick={() => settle.mutate("FAILURE")}>
+            {t("failure")}
+          </Button>
+          <Button variant="ghost" size="xl" className="w-full rounded-full" disabled={isLocked} onClick={() => settle.mutate("CANCEL")}>
+            {t("cancel")}
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("retryNote")}
+          </p>
+          <Button size="xl" className="w-full rounded-full" disabled={isLocked} aria-busy={settle.isPending || undefined} onClick={() => settle.mutate("SUCCESS")}>
+            {settle.isPending ? t("working") : t("retry")}
+          </Button>
+        </div>
+      )}
 
       {errorKey ? <FormMessage tone="error">{t(`errors.${errorKey}`)}</FormMessage> : null}
     </Surface>

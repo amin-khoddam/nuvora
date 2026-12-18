@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { Pencil, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
+import { shimmerClass } from "@/lib/shimmer";
+import { cn } from "@/lib/utils";
 import type { Address } from "../api/schemas";
 import { formatPhone } from "../lib/phone";
 
@@ -11,6 +13,8 @@ interface AddressCardProps {
   address: Address;
   countryName: string;
   isBusy: boolean;
+  /** The whole card is veiled while a change to it is being confirmed. */
+  isLoading: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onMakeDefault: () => void;
@@ -20,6 +24,7 @@ export function AddressCard({
                               address,
                               countryName,
                               isBusy,
+                              isLoading,
                               onEdit,
                               onDelete,
                               onMakeDefault,
@@ -35,7 +40,13 @@ export function AddressCard({
   ].filter((value): value is string => value !== null);
 
   return (
-    <Surface padding="md" className="flex h-full flex-col gap-4">
+    <Surface
+      padding="md"
+      className={cn(
+        "flex h-full flex-col gap-4",
+        isLoading && shimmerClass,
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 truncate font-display text-base font-semibold">
           {address.label}

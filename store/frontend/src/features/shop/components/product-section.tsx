@@ -18,6 +18,8 @@ interface ProductSectionProps {
   showDiscountBadge?: boolean;
   /** Hides one product, e.g. the one whose detail page the section is shown on. */
   excludeId?: string;
+  /** Controls whether product cards have a shadow. */
+  isElevated?: boolean;
 }
 
 export function ProductSection({
@@ -25,9 +27,11 @@ export function ProductSection({
                                  collection,
                                  showDiscountBadge = false,
                                  excludeId,
+                                 isElevated = true,
                                }: ProductSectionProps) {
   const t = useTranslations("shop.states");
   const currency = useShopStore((state) => state.currency);
+
   const {
     data: products,
     isPending,
@@ -37,15 +41,18 @@ export function ProductSection({
     isPlaceholderData,
   } = useProducts({ collection, currency });
 
-  const visibleProducts = excludeId ? products?.filter((product) => product.id !== excludeId) : products;
+  const visibleProducts = excludeId
+    ? products?.filter((product) => product.id !== excludeId)
+    : products;
 
   let body;
+
   if (isPending) {
     body = (
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
         {Array.from({ length: SKELETON_COUNT }, (_, index) => (
           <li key={index}>
-            <ProductCardSkeleton />
+            <ProductCardSkeleton isElevated={isElevated} />
           </li>
         ))}
       </ul>
@@ -60,6 +67,7 @@ export function ProductSection({
         products={visibleProducts}
         showDiscountBadge={showDiscountBadge}
         isStale={isPlaceholderData}
+        isElevated={isElevated}
       />
     );
   }

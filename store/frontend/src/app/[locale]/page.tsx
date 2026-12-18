@@ -8,29 +8,44 @@ import { PromoBanner } from "@/features/shop/components/promo-banner";
 import { WhyNuvora } from "@/features/shop/components/why-nuvora";
 
 export default function HomePage() {
-    const t = useTranslations("shop");
+  const t = useTranslations("shop");
 
-    return (
-        <MotionPreferences>
-            <h1 className="sr-only">{t("pageTitle")}</h1>
-            <div className="container-page flex flex-col gap-10 pt-4 sm:gap-12">
-                <HeroSlider />
-                <Reveal>
-                    <CategoryGrid title={t("sections.categories")} />
-                </Reveal>
-                <Reveal>
-                    <ProductSection title={t("sections.featured")} collection="featured" showDiscountBadge />
-                </Reveal>
-                <Reveal>
-                    <ProductSection title={t("sections.newArrivals")} collection="new-arrivals" />
-                </Reveal>
-                <Reveal>
-                    <PromoBanner />
-                </Reveal>
-                <Reveal>
-                    <WhyNuvora />
-                </Reveal>
-            </div>
-        </MotionPreferences>
-    );
+  return (
+    <MotionPreferences>
+      <h1 className="sr-only">{t("pageTitle")}</h1>
+
+      <div className="container-page flex flex-col gap-10 pt-4 sm:gap-12">
+        <HeroSlider />
+
+        <Reveal>
+          <CategoryGrid title={t("sections.categories")} />
+        </Reveal>
+
+        <Reveal>
+          <ProductSection
+            title={t("sections.featured")}
+            collection="featured"
+            showDiscountBadge
+            isElevated={false}
+          />
+        </Reveal>
+
+        <Reveal>
+          <ProductSection
+            title={t("sections.newArrivals")}
+            collection="new-arrivals"
+            isElevated={false}
+          />
+        </Reveal>
+
+        <Reveal>
+          <PromoBanner />
+        </Reveal>
+
+        <Reveal>
+          <WhyNuvora />
+        </Reveal>
+      </div>
+    </MotionPreferences>
+  );
 }
