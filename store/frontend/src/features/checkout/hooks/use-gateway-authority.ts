@@ -3,13 +3,21 @@
 import { useSyncExternalStore } from "react";
 import { parseAuthority } from "../lib/gateway";
 
-function subscribe(onChange: () => void) {
+function subscribeToHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-/** The payment reference in the URL fragment. It is null on the server, so the page never differs between server and browser. */
-export function useGatewayAuthority(): string | null {
-  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => "");
-  return parseAuthority(hash);
+const subscribeToNothing = () => () => {};
+
+export interface GatewayAuthority {
+  /** False until the browser has read the address: the server and the first render know nothing of the fragment. */
+  isReady: boolean;
+  authority: string | null;
+}
+
+export function useGatewayAuthority(): GatewayAuthority {
+  const isReady = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  const hash = useSyncExternalStore(subscribeToHash, () => window.location.hash, () => "");
+  return { isReady, authority: parseAuthority(hash) };
 }

@@ -13,6 +13,7 @@ import type { MockDecision, SignedCallback } from "../api/schemas";
 import { useGatewayAuthority } from "../hooks/use-gateway-authority";
 import { destinationAfterPayment, getGatewayErrorKey } from "../lib/gateway";
 import { checkoutRoutes } from "../routes";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * The pretend bank page, for development. A real bank has its own page and calls the same callback itself.
@@ -20,7 +21,7 @@ import { checkoutRoutes } from "../routes";
  */
 export function GatewayView() {
   const t = useTranslations("gateway");
-  const authority = useGatewayAuthority();
+  const { isReady, authority } = useGatewayAuthority();
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -44,6 +45,9 @@ export function GatewayView() {
   // Kept locked after success too, so a second click cannot race the page change.
   const isLocked = settle.isPending || settle.isSuccess;
   const errorKey = settle.isError ? getGatewayErrorKey(settle.error) : null;
+
+  // Until the address has been read, an empty reference means "not known yet", not "invalid".
+  if (!isReady) return <Skeleton aria-hidden className="mx-auto h-72 max-w-md rounded-2xl" />;
 
   if (authority === null) {
     return (
