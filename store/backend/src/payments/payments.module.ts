@@ -11,6 +11,7 @@ import { PAYMENT_CONFIG, parsePaymentConfig } from './payment.config.js';
 import { OrderPaymentController, PaymentsController, WalletController } from './payments.controller.js';
 import { PaymentsService } from './payments.service.js';
 import { WalletViewService } from './wallet-view.service.js';
+import { SchemaGuardService } from '../prisma/schema-guard.service.js';
 
 @Module({
   imports: [MoneyModule, WalletModule, InventoryModule, DeliveryModule],
@@ -25,6 +26,7 @@ import { WalletViewService } from './wallet-view.service.js';
     PaymentsService,
     WalletViewService,
     CheckoutJobsService,
+    SchemaGuardService,
   ],
   exports: [PaymentsService],
 })
