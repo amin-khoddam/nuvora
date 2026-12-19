@@ -19,6 +19,7 @@ import { connectTestDatabase, resetDatabase } from './db-guard.js';
 import { createUser, createVariant, warmUp } from './fixtures.js';
 import { fakeCurrencyService } from './helpers.js';
 import { ScriptedGateway } from './scripted-gateway.js';
+import { stockMismatches } from './stock-invariant.js';
 
 const CONFIG: PaymentConfig = { provider: 'mock', mockEnabled: true, callbackSecret: 'x'.repeat(40), topUpMinutes: 15, appUrl: 'http://localhost:3000' };
 const START = new Date();
@@ -245,5 +246,43 @@ describe('stock stays consistent between the cart and checkout', () => {
     const view = await cart.merge(member.userId, [{ variantId, quantity: 5 }], 'USD', 'en');
 
     expect(view.data.lines[0]).toMatchObject({ quantity: 2, stock: 2, status: 'available' });
+  }, SLOW);
+
+  it('frees the units once when an order is cancelled and then expires, however often either runs', async () => {
+    const { userId, addressId } = await shopper();
+    const variantId = await createVariant(prisma, 5, { priceUsd: '20.00' });
+    await putInCart(userId, variantId, 3);
+    const orderId = await place(userId, addressId);
+    expect(await counters(variantId)).toEqual({ stock: 5, reserved: 3 });
+
+    await payments.cancelOrder(userId, orderId);
+    await payments.cancelOrder(userId, orderId);
+    await jobs.expireOrders(later(16));
+    await jobs.expireOrders(later(16));
+
+    expect(await counters(variantId)).toEqual({ stock: 5, reserved: 0 });
+    expect((await prisma.stockReservation.findFirstOrThrow({ where: { orderId } })).status).toBe('RELEASED');
+    expect(await stockMismatches(prisma)).toEqual([]);
+  }, SLOW);
+
+  it('ends in one consistent state when a cancel races an expiry', async () => {
+    for (let round = 0; round < 3; round += 1) {
+      const { userId, addressId } = await shopper();
+      const variantId = await createVariant(prisma, 4, { priceUsd: '20.00' });
+      await putInCart(userId, variantId, 2);
+      const orderId = await place(userId, addressId);
+
+      const results = await Promise.allSettled([payments.cancelOrder(userId, orderId), jobs.expireOrders(later(16))]);
+
+      // The loser either does nothing or says it is too late; nothing else may fail.
+      for (const result of results) {
+        if (result.status === 'rejected') expect(describeError(result.reason).code, `round ${round}`).toBe('ORDER_NOT_CANCELLABLE');
+      }
+      const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+      expect(['CANCELLED', 'EXPIRED'], `round ${round}`).toContain(order.status);
+      expect(await counters(variantId)).toEqual({ stock: 4, reserved: 0 });
+      expect((await prisma.stockReservation.findFirstOrThrow({ where: { orderId } })).status).toBe('RELEASED');
+      expect(await stockMismatches(prisma)).toEqual([]);
+    }
   }, SLOW);
 });
