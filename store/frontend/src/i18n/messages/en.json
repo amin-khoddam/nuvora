@@ -926,7 +926,8 @@
         "balance": "Balance: {amount}",
         "short": "Your balance is lower than the total.",
         "combined": "{wallet} comes from your wallet and {gateway} is paid at the payment page.",
-        "full": "The whole amount is paid from your wallet."
+        "full": "The whole amount is paid from your wallet.",
+        "empty": "Your wallet is empty, so there's nothing to pay from it."
       },
       "gateway": { "title": "Payment gateway", "description": "Pay the full amount at the payment page." },
       "redirecting": "Taking you to the payment page…"
