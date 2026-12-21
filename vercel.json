@@ -1,4 +1,3 @@
-
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
@@ -10,7 +9,12 @@
       "root": "store/backend",
       "framework": "nestjs",
       "entrypoint": "src/main.ts",
-      "outputDirectory": "."
+      "outputDirectory": ".",
+      "functions": {
+        "src/main.ts": {
+          "includeFiles": "node_modules/argon2/**/*"
+        }
+      }
     }
   },
   "rewrites": [
