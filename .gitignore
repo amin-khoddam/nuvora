@@ -5,3 +5,4 @@
 /store/backend/node_modules/
 /store/backend/dist/
 /store/backend/tsconfig.build.tsbuildinfo
+.vercel
