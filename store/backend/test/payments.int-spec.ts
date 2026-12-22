@@ -254,7 +254,7 @@ describe('settling an order payment', () => {
     expect(await ledger(userId)).toEqual(['ORDER_HOLD', 'ORDER_RELEASE']);
     expect(await stockOf(variantId)).toEqual({ stock: 5, reserved: 0 });
     expect((await prisma.deliveryReservation.findFirstOrThrow({ where: { orderId } })).status).toBe('RELEASED');
-    expect(await prisma.cartItem.count({ where: { userId } })).toBe(1);
+    expect(await prisma.cartItem.count({ where: { userId } })).toBe(0);
   }, SLOW);
 
   it('treats a cancellation at the bank like a failure, but with its own status', async () => {
@@ -352,6 +352,19 @@ describe('settling an order payment', () => {
     expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('FAILED');
     expect(await eventKinds(paymentId)).toContain('LATE_SUCCESS_CONFLICT');
     expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe('PAYMENT_FAILED');
+  }, SLOW);
+
+  it('never touches the cart when a payment succeeds, even for an item put back after ordering', async () => {
+    const { userId, addressId } = await shopper();
+    const { orderId, variantId } = await placeOrder(userId, addressId);
+    expect(await prisma.cartItem.count({ where: { userId } })).toBe(0);
+    await prisma.cartItem.create({ data: { userId, variantId, quantity: 1 } });
+    const { paymentId } = await payments.startOrderPayment(userId, orderId, 'en', NOW);
+    await bankPays(paymentId);
+
+    await payments.settle(paymentId, 'OK', NOW);
+
+    expect(await prisma.cartItem.findMany({ where: { userId } })).toMatchObject([{ variantId, quantity: 1 }]);
   }, SLOW);
 });
 

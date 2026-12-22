@@ -6,7 +6,7 @@ import { OrdersService } from '../src/checkout/orders.service.js';
 import { FlatRateShippingCalculator } from '../src/checkout/shipping.js';
 import { DeliveryService } from '../src/delivery/delivery.service.js';
 import { listDeliveryDates } from '../src/delivery/delivery.plan.js';
-import type { PrismaClient } from '../src/generated/prisma/client.js';
+import type { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
 import { InventoryService } from '../src/inventory/inventory.service.js';
 import { usdCentsToString } from '../src/money/money.js';
 import { MoneyService } from '../src/money/money.service.js';
@@ -84,6 +84,7 @@ const codeOf = (promise: Promise<unknown>) =>
     () => 'ok',
     (error: unknown) => (error as { code?: string }).code ?? 'other',
   );
+
 const counters = async (variantId: string) => {
   const row = await prisma.productVariant.findUniqueOrThrow({ where: { id: variantId } });
   return { stock: row.stock, reserved: row.reservedQty };
@@ -113,8 +114,8 @@ describe('checkout on PostgreSQL', () => {
     expect(order.items[0]).toMatchObject({ unitPriceUsdCents: 2000n, quantity: 2, lineTotalUsdCents: 4000n, variantId });
     expect(await counters(variantId)).toEqual({ stock: 5, reserved: 2 });
     expect(await prisma.deliveryReservation.count({ where: { orderId, status: 'ACTIVE' } })).toBe(1);
-    // The cart stays until the order is paid.
-    expect(await prisma.cartItem.count({ where: { userId } })).toBe(1);
+    // The ordered items leave the cart as soon as the order exists, paid or not.
+    expect(await prisma.cartItem.count({ where: { userId } })).toBe(0);
   }, SLOW);
 
   it('places an order with several products from several sellers', async () => {
@@ -211,7 +212,7 @@ describe('checkout on PostgreSQL', () => {
       });
       // Held, not yet taken: the money only leaves the wallet when the payment is confirmed.
       expect(await prisma.wallet.findUniqueOrThrow({ where: { userId } })).toMatchObject({ balance: 1000n, heldBalance: 1000n });
-      expect(await prisma.cartItem.count({ where: { userId } })).toBe(1);
+      expect(await prisma.cartItem.count({ where: { userId } })).toBe(0);
     }, SLOW);
 
     it('leaves the wallet alone when the gateway is chosen', async () => {
@@ -238,6 +239,57 @@ describe('checkout on PostgreSQL', () => {
       expect(await prisma.payment.count()).toBe(0);
       expect(await counters(variantId)).toEqual({ stock: 4, reserved: 0 });
       expect(await prisma.cartItem.count({ where: { userId } })).toBe(0);
+    }, SLOW);
+  });
+  describe('the cart', () => {
+    type Consume = { consumeCart(tx: Prisma.TransactionClient, userId: string, lines: { variantId: string; quantity: number }[]): Promise<void> };
+    const consume = (userId: string, lines: { variantId: string; quantity: number }[]) =>
+      prisma.$transaction((tx) => (checkout as unknown as Consume).consumeCart(tx, userId, lines));
+    const quantityOf = async (userId: string, variantId: string) =>
+      (await prisma.cartItem.findUnique({ where: { userId_variantId: { userId, variantId } } }))?.quantity ?? null;
+
+    it('keeps the whole cart when the order fails', async () => {
+      const { userId, addressId } = await shopper();
+      const variantId = await createVariant(prisma, 5);
+      await addToCart(userId, variantId, 2);
+
+      expect(await codeOf(place(userId, addressId, uniqueKey(), { couponCode: 'NOPE999' }))).toBe('COUPON_INVALID');
+
+      expect(await quantityOf(userId, variantId)).toBe(2);
+    }, SLOW);
+
+    it('removes a line that was ordered completely', async () => {
+      const { userId } = await shopper();
+      const variantId = await createVariant(prisma, 5);
+      await addToCart(userId, variantId, 3);
+
+      await consume(userId, [{ variantId, quantity: 3 }]);
+
+      expect(await quantityOf(userId, variantId)).toBeNull();
+    }, SLOW);
+
+    it('keeps what was added after the order was read', async () => {
+      const { userId } = await shopper();
+      const variantId = await createVariant(prisma, 10);
+      await addToCart(userId, variantId, 5);
+
+      await consume(userId, [{ variantId, quantity: 3 }]);
+
+      expect(await quantityOf(userId, variantId)).toBe(2);
+    }, SLOW);
+
+    it('never touches other lines, other people, or a line that is already gone', async () => {
+      const [mine, theirs] = await Promise.all([shopper(), shopper()]);
+      const [ordered, other, gone] = await Promise.all([createVariant(prisma, 5), createVariant(prisma, 5), createVariant(prisma, 5)]);
+      await addToCart(mine.userId, ordered, 2);
+      await addToCart(mine.userId, other, 4);
+      await addToCart(theirs.userId, ordered, 2);
+
+      await consume(mine.userId, [{ variantId: ordered, quantity: 2 }, { variantId: gone, quantity: 1 }]);
+
+      expect(await quantityOf(mine.userId, ordered)).toBeNull();
+      expect(await quantityOf(mine.userId, other)).toBe(4);
+      expect(await quantityOf(theirs.userId, ordered)).toBe(2);
     }, SLOW);
   });
 

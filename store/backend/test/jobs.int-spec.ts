@@ -136,8 +136,8 @@ describe('expiring orders', () => {
     expect((await prisma.deliveryReservation.findFirstOrThrow({ where: { orderId } })).status).toBe('RELEASED');
     expect(await walletOf(userId)).toEqual({ balance: 1000n, held: 0n });
     expect(await ledger(userId)).toEqual(['ORDER_HOLD', 'ORDER_RELEASE']);
-    // What the person put in the cart stays there.
-    expect(await prisma.cartItem.count({ where: { userId } })).toBe(1);
+    // The items left the cart when the order was placed; expiring does not put them back.
+    expect(await prisma.cartItem.count({ where: { userId } })).toBe(0);
   }, SLOW);
 
   it('leaves orders that are not due, and paid orders, alone', async () => {
