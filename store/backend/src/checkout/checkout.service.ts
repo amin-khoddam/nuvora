@@ -349,10 +349,23 @@ export class CheckoutService {
       await this.inventory.confirm(tx, order.id);
       await this.delivery.confirm(tx, order.id);
       await tx.order.update({ where: { id: order.id }, data: { status: 'PAID', paidAt: now } });
-      await tx.cartItem.deleteMany({ where: { userId } });
     }
 
+    // The very last statement: the ordered items leave the cart together with the order, or not at all.
+    await this.consumeCart(tx, userId, lines);
+
     return { orderId: order.id, replayed: false };
+  }
+
+  /**
+   * Takes exactly what was ordered out of the cart. A line the person raised in the meantime keeps the
+   * difference; a line that is already gone stays gone. Other lines and other people's carts are never touched.
+   */
+  private async consumeCart(tx: Tx, userId: string, lines: readonly { variantId: string; quantity: number }[]): Promise<void> {
+    for (const { variantId, quantity } of lines) {
+      await tx.cartItem.updateMany({ where: { userId, variantId, quantity: { gt: quantity } }, data: { quantity: { decrement: quantity } } });
+      await tx.cartItem.deleteMany({ where: { userId, variantId, quantity: { lte: quantity } } });
+    }
   }
 
   /** Ownership is part of the query, so another user's address is indistinguishable from a missing one. */
