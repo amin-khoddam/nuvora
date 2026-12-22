@@ -97,7 +97,16 @@ export const orderViewSchema = z.object({
   delivery: z.object({ date: z.string(), slot: z.enum(DELIVERY_SLOTS), from: z.string(), to: z.string() }),
   address: orderAddressSchema,
   items: z.array(
-    z.object({ product: productRefSchema, color: colorSchema, seller: sellerSchema, quantity: z.number().int(), unitPrice: moneySchema, lineTotal: moneySchema }),
+    z.object({
+      product: productRefSchema,
+      color: colorSchema,
+      seller: sellerSchema,
+      quantity: z.number().int(),
+      unitPrice: moneySchema,
+      lineTotal: moneySchema,
+      /** Where the product lives now, or null once it is gone. */
+      linkSlug: z.string().nullable(),
+    }),
   ),
   /** `PAY`: the part that goes to the gateway is still unpaid. */
   nextAction: z.enum(["PAY", "NONE"]),
