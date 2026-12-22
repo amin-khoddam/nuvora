@@ -110,6 +110,16 @@ export class OrdersController {
     return this.orders.list(auth.user.id, query.page, query.pageSize, locale);
   }
 
+  @Get('attention')
+  @Throttle({ default: CHECKOUT_THROTTLE.read })
+  @ApiOperation({
+    summary: 'Orders that need attention',
+    description: 'Unpaid orders with the seconds left (counted by the server) and orders that expired recently. Only your own.',
+  })
+  async attention(@CurrentAuth() auth: AuthContext) {
+    return { data: await this.orders.attention(auth.user.id) };
+  }
+
   @Get(':id')
   @Throttle({ default: CHECKOUT_THROTTLE.read })
   @ApiOperation({
