@@ -16,6 +16,7 @@ import type { OrderView } from "@/features/checkout/api/schemas";
 import { MoneyText } from "@/features/checkout/components/money-text";
 import { isZeroAmount } from "@/features/checkout/lib/money";
 import { checkoutRoutes } from "@/features/checkout/routes";
+import { shopRoutes } from "@/config/shop";
 import { QueryError } from "@/features/shop/components/query-feedback";
 import { Link } from "@/i18n/navigation";
 import { toApiError } from "@/lib/api/errors";
@@ -111,27 +112,57 @@ function OrderDetail({ order, countries }: { order: OrderView; countries: Countr
 
       <Card title={t("detail.items")}>
         <ul className="flex flex-col divide-y divide-border/70">
-          {order.items.map((item, index) => (
-            <li key={`${item.product.id}-${item.color.hex}-${index}`} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-              <div className="relative size-16 shrink-0 rounded-lg bg-muted/40">
-                <Image src={item.product.image} alt="" fill sizes="64px" className="object-contain p-1" />
-              </div>
+          {order.items.map((item, index) => {
+            // The link follows the product's current page; everything shown is the order's own snapshot.
+            const href = item.linkSlug ? shopRoutes.product(item.linkSlug) : null;
+            const image = (
+              <Image
+                src={item.product.image}
+                alt={href ? "" : item.product.name}
+                fill
+                sizes="64px"
+                className="object-contain p-1"
+              />
+            );
 
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{item.product.name}</p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-                  <span aria-hidden className="size-3 shrink-0 rounded-full border border-border/70" style={{ backgroundColor: item.color.hex }} />
-                  {item.color.name}
-                  <span aria-hidden>·</span>
-                  {item.seller.name}
-                  <span aria-hidden>·</span>
-                  {t("detail.quantity", { count: String(item.quantity) })}
-                </p>
-              </div>
+            return (
+              <li key={`${item.product.id}-${item.color.hex}-${index}`} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                {href ? (
+                  <Link
+                    href={href}
+                    aria-label={item.product.name}
+                    className="relative block size-16 shrink-0 rounded-lg bg-muted/40 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                  >
+                    {image}
+                  </Link>
+                ) : (
+                  <div className="relative size-16 shrink-0 rounded-lg bg-muted/40">{image}</div>
+                )}
 
-              <MoneyText value={item.lineTotal} currency={currency} className="shrink-0 text-sm font-semibold" />
-            </li>
-          ))}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">
+                    {href ? (
+                      <Link href={href} className="underline-offset-4 outline-none hover:underline focus-visible:underline">
+                        {item.product.name}
+                      </Link>
+                    ) : (
+                      item.product.name
+                    )}
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                    <span aria-hidden className="size-3 shrink-0 rounded-full border border-border/70" style={{ backgroundColor: item.color.hex }} />
+                    {item.color.name}
+                    <span aria-hidden>·</span>
+                    {item.seller.name}
+                    <span aria-hidden>·</span>
+                    {t("detail.quantity", { count: String(item.quantity) })}
+                  </p>
+                </div>
+
+                <MoneyText value={item.lineTotal} currency={currency} className="shrink-0 text-sm font-semibold" />
+              </li>
+            );
+          })}
         </ul>
       </Card>
 
