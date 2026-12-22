@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CheckoutController, OrdersController } from '../src/checkout/checkout.controller.js';
-import { CheckoutError, type CheckoutErrorCode } from '../src/checkout/checkout.errors.js';
+import { CheckoutError } from '../src/checkout/checkout.errors.js';
 import { CheckoutService, type CheckoutPreview } from '../src/checkout/checkout.service.js';
 import { CouponError } from '../src/checkout/coupon.js';
 import { PricingError } from '../src/checkout/order-totals.js';
@@ -86,6 +86,7 @@ function createMocks() {
     orders: {
       get: vi.fn().mockResolvedValue(ORDER_VIEW),
       list: vi.fn().mockResolvedValue({ data: [ORDER_VIEW], meta: { total: 1, page: 1, pageSize: 20 } }),
+      attention: vi.fn().mockResolvedValue({ pending: [], expired: [] }),
     },
     payments: {
       startOrderPayment: vi.fn().mockResolvedValue(STARTED),
@@ -163,6 +164,7 @@ describe('Checkout, payments and wallet over HTTP (e2e)', () => {
       ['get', '/wallet/transactions', undefined],
       ['post', '/wallet/top-ups', TOPUP_BODY],
       ['get', `/wallet/top-ups/${PAYMENT}`, undefined],
+      ['get', '/orders/attention', undefined],
     ] as const;
 
     it.each(PROTECTED)('requires a session for %s %s', async (method, path, body) => {
@@ -587,6 +589,17 @@ describe('Checkout, payments and wallet over HTTP (e2e)', () => {
       const { cookie } = await login();
 
       expect((await h.get('/checkout/delivery-slots', { cookie })).body).toEqual({ data: [{ date: '2026-12-13', slots: [] }] });
+    });
+
+    it('serves /orders/attention as its own route, not as an order id', async () => {
+      const { user, cookie } = await login();
+
+      const res = await h.get('/orders/attention', { cookie });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ data: { pending: [], expired: [] } });
+      expect(mocks.orders.attention).toHaveBeenCalledWith(user.id);
+      expect(mocks.orders.get).not.toHaveBeenCalled();
     });
   });
 
