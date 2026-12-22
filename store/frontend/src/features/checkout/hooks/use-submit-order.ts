@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { cartKeys } from "@/features/cart/query-keys";
+import { ordersKeys } from "@/features/orders/query-keys";
 import { useAppLocale } from "@/hooks/use-app-locale";
 import { useRouter } from "@/i18n/navigation";
 import { checkoutService, type CreateOrderInput } from "../api/checkout.service";
@@ -13,18 +16,23 @@ import { isSafeGatewayUrl } from "../lib/safe-redirect";
 import { checkoutRoutes } from "../routes";
 import { useCheckoutStore } from "../store/checkout-store";
 
-type Outcome = { kind: "redirect"; order: OrderView; redirectUrl: string } | { kind: "done"; order: OrderView };
+type Outcome =
+  | { kind: "redirect"; order: OrderView; redirectUrl: string }
+  | { kind: "done"; order: OrderView }
+  /** The order exists and waits for payment, but the payment page could not be opened. */
+  | { kind: "unpaid"; order: OrderView };
 
 /**
  * Places the order and, when something is left for the gateway, sends the person to pay. The same request
  * keeps the same idempotency key, so a double click, a retry or a lost response returns the order that
- * already exists instead of placing another. If starting the payment fails, the order stays and the next
- * click resumes it.
+ * already exists instead of placing another. Once the order exists its items have left the cart, so a problem
+ * starting the payment leads to the order (where payment can be continued), never back to an empty checkout.
  */
 export function useSubmitOrder() {
   const locale = useAppLocale();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const t = useTranslations("checkout.errors");
   const [ended, setEnded] = useState(false);
 
   const mutation = useMutation({
@@ -32,9 +40,13 @@ export function useSubmitOrder() {
       const order = await checkoutService.createOrder(input, key, locale);
       if (order.nextAction !== "PAY") return { kind: "done", order };
 
-      const started = await checkoutService.payOrder(order.id, locale);
-      if (!isSafeGatewayUrl(started.redirectUrl)) throw new Error("The payment link is not safe");
-      return { kind: "redirect", order, redirectUrl: started.redirectUrl };
+      try {
+        const started = await checkoutService.payOrder(order.id, locale);
+        if (!isSafeGatewayUrl(started.redirectUrl)) throw new Error("The payment link is not safe");
+        return { kind: "redirect", order, redirectUrl: started.redirectUrl };
+      } catch {
+        return { kind: "unpaid", order };
+      }
     },
     onSuccess: async (outcome) => {
       const store = useCheckoutStore.getState();
@@ -45,6 +57,14 @@ export function useSubmitOrder() {
       }
 
       await queryClient.invalidateQueries({ queryKey: cartKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ordersKeys.all });
+
+      if (outcome.kind === "unpaid") {
+        store.reset();
+        toast.error(t("paymentStartFailed"));
+        router.push(checkoutRoutes.order(outcome.order.id));
+        return;
+      }
       if (outcome.order.status === "PAID") {
         store.reset();
         router.push(checkoutRoutes.order(outcome.order.id));
@@ -82,5 +102,4 @@ export function useSubmitOrder() {
 
   return { submit, isBusy, error: mutation.error, isError: mutation.isError, ended };
 }
-
 export type SubmitOrder = ReturnType<typeof useSubmitOrder>;
