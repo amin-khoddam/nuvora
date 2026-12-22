@@ -961,7 +961,8 @@
       "tooManyRequests": "Too many attempts. Please wait a moment.",
       "network": "Can't reach the server. Check your connection.",
       "generic": "Something went wrong. Please try again.",
-      "orderEnded": "This order has ended. Review your cart and try again."
+      "orderEnded": "This order has ended. Review your cart and try again.",
+      "paymentStartFailed": "Your order was placed, but the payment page didn't open. Continue the payment from here."
     }
   },
   "orders": {
@@ -1103,6 +1104,25 @@
         "ORDER_RELEASE": "Reservation released",
         "ORDER_REFUND": "Refund to wallet"
       }
+    }
+  },
+  "orderNotices": {
+    "pending": {
+      "title": "You have an order waiting for payment",
+      "description": "Order #{number} ({total}) is waiting. Your items are held for you until the time runs out.",
+      "timeLeft": "Time left to pay:",
+      "expiring": "Time is up. Updating…",
+      "cta": "View order and pay",
+      "more": "{count} more orders are waiting for payment.",
+      "viewAll": "View all orders"
+    },
+    "expired": {
+      "title": "Order #{number} has expired",
+      "titleMany": "{count} of your orders have expired",
+      "description": "The time to pay ran out, so the items were released. You can still look at the order.",
+      "cta": "View order",
+      "ctaMany": "View orders",
+      "dismiss": "Dismiss"
     }
   }
 }
