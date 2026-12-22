@@ -1,4 +1,4 @@
-import { CartPageView } from "@/features/cart/components/cart-page-view";
+import { CartWithNotices } from "@/features/cart/components/cart-with-notices";
 import { createPanelMetadata } from "@/features/account/lib/metadata";
 
 export async function generateMetadata(props: PageProps<"/[locale]/account/cart">) {
@@ -7,5 +7,5 @@ export async function generateMetadata(props: PageProps<"/[locale]/account/cart"
 }
 
 export default function AccountCartPage() {
-  return <CartPageView embedded />;
+  return <CartWithNotices embedded />;
 }
