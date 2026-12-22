@@ -35,6 +35,7 @@ const PAYMENT_SELECT = {
   gatewayRef: true,
   expiresAt: true,
 } satisfies Prisma.PaymentSelect;
+
 type PaymentRow = Prisma.PaymentGetPayload<{ select: typeof PAYMENT_SELECT }>;
 
 const LIVE = ['PENDING', 'PROCESSING'] as const;
@@ -187,7 +188,7 @@ export class PaymentsService {
   }
 
   /**
-   * Asks the gateway what happened to a payment and applies it once. Used by callbacks and by reconciliation.
+   * Asks the gateway what happened and applies it once. Used by callbacks and by reconciliation.
    * `hint` is what a callback claimed, or null when nobody claimed anything.
    */
   async settle(paymentId: string, hint: CallbackStatus | null, now = new Date()): Promise<SettleResult> {
@@ -358,7 +359,7 @@ export class PaymentsService {
       const orderId = payment.orderId as string;
       const order = await tx.order.findUniqueOrThrow({
         where: { id: orderId },
-        select: { userId: true, walletUsdCents: true, items: { select: { variantId: true } } },
+        select: { userId: true, walletUsdCents: true },
       });
 
       const paid = await tx.order.updateMany({ where: { id: orderId, status: { in: [...OPEN_ORDER] } }, data: { status: 'PAID', paidAt: now } });
@@ -366,10 +367,6 @@ export class PaymentsService {
         await this.inventory.confirm(tx, orderId);
         await this.delivery.confirm(tx, orderId);
         if (order.walletUsdCents > 0n) await this.wallet.capture(tx, order.userId, orderId);
-
-        // Only what was bought leaves the cart; anything added since stays.
-        const bought = order.items.flatMap((item) => (item.variantId === null ? [] : [item.variantId]));
-        await tx.cartItem.deleteMany({ where: { userId: order.userId, variantId: { in: bought } } });
       } else {
         // Paid too late for an order that ended in the meantime: the money goes back to the wallet.
         await this.wallet.refund(tx, order.userId, orderId, payment.amountUsdCents, payment.id);
