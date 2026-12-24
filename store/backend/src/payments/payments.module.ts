@@ -12,10 +12,11 @@ import { OrderPaymentController, PaymentsController, WalletController } from './
 import { PaymentsService } from './payments.service.js';
 import { WalletViewService } from './wallet-view.service.js';
 import { SchemaGuardService } from '../prisma/schema-guard.service.js';
+import { JobsController } from "./jobs.controller.js"
 
 @Module({
   imports: [MoneyModule, WalletModule, InventoryModule, DeliveryModule],
-  controllers: [PaymentsController, OrderPaymentController, WalletController],
+  controllers: [PaymentsController, OrderPaymentController, WalletController, JobsController],
   providers: [
     // Read once at startup, so a bad value stops the app instead of misbehaving later.
     { provide: PAYMENT_CONFIG, useFactory: () => parsePaymentConfig(process.env) },
