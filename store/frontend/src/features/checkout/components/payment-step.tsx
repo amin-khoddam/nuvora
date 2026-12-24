@@ -96,7 +96,7 @@ function CouponBox({
         apply();
       }}
     >
-      <div className="flex gap-2">
+      <div className="flex gap-2 items-center">
         <input
           value={input}
           onChange={(event) => setInput(event.target.value)}

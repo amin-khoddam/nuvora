@@ -162,6 +162,7 @@ export function CategoryPage({ slugs, searchParams }: CategoryPageProps) {
           <CategorySlider
             categories={subcategories}
             getHref={(category) => getCategoryHref([...path, category])}
+            isElevated={false}
           />
         </section>
       ) : null}

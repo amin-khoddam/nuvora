@@ -1,8 +1,11 @@
-
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Heart, LoaderCircle, ShoppingCart } from "lucide-react";
+import {
+  Heart,
+  LoaderCircle,
+  ShoppingCart,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QuantityStepper } from "@/features/cart/components/quantity-stepper";
 import { MAX_CART_QUANTITY } from "@/features/cart/constants";
@@ -59,7 +62,10 @@ export function ProductActions({
               aria-hidden
             />
           ) : (
-            <ShoppingCart data-icon="inline-start" aria-hidden />
+            <ShoppingCart
+              data-icon="inline-start"
+              aria-hidden
+            />
           )}
           {t("product.addToCart")}
         </Button>
@@ -70,18 +76,28 @@ export function ProductActions({
         size="icon-lg"
         className="size-11 rounded-full"
         aria-pressed={wishlist.isWishlisted}
+        aria-busy={wishlist.isPending || undefined}
         aria-label={
           wishlist.isWishlisted
             ? t("product.removeFromWishlist")
             : t("product.addToWishlist")
         }
+        disabled={wishlist.isPending}
         onClick={wishlist.toggle}
       >
-        <Heart
-          className={cn(
-            wishlist.isWishlisted && "fill-destructive text-destructive"
-          )}
-        />
+        {wishlist.isPending ? (
+          <LoaderCircle
+            className="size-4 animate-spin"
+            aria-hidden
+          />
+        ) : (
+          <Heart
+            className={cn(
+              wishlist.isWishlisted &&
+              "fill-destructive text-destructive",
+            )}
+          />
+        )}
       </Button>
     </div>
   );

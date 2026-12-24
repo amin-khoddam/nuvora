@@ -11,7 +11,7 @@ import { ProductCard, ProductCardSkeleton } from "./product-card";
 import { EmptyState, QueryError } from "./query-feedback";
 
 const gridClassName =
-  "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] sm:gap-4";
+  "grid grid-cols-1 min-[480px]:grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] sm:gap-4";
 
 const SKELETON_COUNT = 8;
 

@@ -49,9 +49,12 @@ export function ProductSection({
 
   if (isPending) {
     body = (
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
+      <ul className="flex gap-4 overflow-hidden">
         {Array.from({ length: SKELETON_COUNT }, (_, index) => (
-          <li key={index}>
+          <li
+            key={index}
+            className="w-[calc((100%-16px)/1.2)] shrink-0 sm:w-[calc((100%-16px)/2)] md:w-[calc((100%-32px)/3)] lg:w-[calc((100%-48px)/4)]"
+          >
             <ProductCardSkeleton isElevated={isElevated} />
           </li>
         ))}

@@ -14,6 +14,8 @@ import { CarouselArrows } from "./carousel-arrows";
 
 /** A fraction on small screens hints that the list scrolls; 8 fills the desktop row. */
 const SLIDES_PER_VIEW_BREAKPOINTS = {
+  350: { slidesPerView: 2.3 },
+  450: { slidesPerView: 3.3 },
   560: { slidesPerView: 4.3 },
   768: { slidesPerView: 6 },
   1024: { slidesPerView: 8 },
@@ -39,13 +41,13 @@ export function CategorySlider({
         key={categories.map((category) => category.id).join("|")}
         className="shadow-bleed"
         modules={[A11y]}
-        slidesPerView={3.3}
+        slidesPerView={1.3}
         spaceBetween={12}
         breakpoints={SLIDES_PER_VIEW_BREAKPOINTS}
         {...swiperProps}
       >
         {categories.map((category) => (
-          <SwiperSlide key={category.id} className="h-auto!">
+          <SwiperSlide key={category.id} className="h-auto! py-1 px-0.5">
             <Link
               href={getHref(category)}
               className="group block h-full rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring"

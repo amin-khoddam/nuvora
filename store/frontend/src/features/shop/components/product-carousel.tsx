@@ -35,7 +35,7 @@ export function ProductCarousel({
     <div className="relative">
       <Swiper
         key={products.map((product) => product.id).join("|")}
-        className="shadow-bleed"
+        className="shadow-bleed !py-1 !px-0.5"
         modules={[A11y]}
         slidesPerView={1.2}
         spaceBetween={16}
