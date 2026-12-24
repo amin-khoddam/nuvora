@@ -65,11 +65,14 @@ export function useSubmitOrder() {
         router.push(checkoutRoutes.order(outcome.order.id));
         return;
       }
+
       if (outcome.order.status === "PAID") {
+        store.markLeaving();
         store.reset();
         router.push(checkoutRoutes.order(outcome.order.id));
         return;
       }
+
       // This key's order already ended (expired, failed or cancelled): a new attempt needs a new key.
       store.clearAttempt();
       setEnded(true);
@@ -92,6 +95,7 @@ export function useSubmitOrder() {
       }),
       newIdempotencyKey,
     );
+
     store.setAttempt(attempt);
     setEnded(false);
     mutation.mutate({ input, key: attempt.key });
@@ -102,4 +106,5 @@ export function useSubmitOrder() {
 
   return { submit, isBusy, error: mutation.error, isError: mutation.isError, ended };
 }
+
 export type SubmitOrder = ReturnType<typeof useSubmitOrder>;
