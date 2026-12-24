@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronLeft, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
 import { shopRoutes } from "@/config/shop";
 import { QueryError } from "@/features/shop/components/query-feedback";
-import { Link } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { toApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 import { useCheckoutAction } from "../hooks/use-checkout-action";
@@ -16,6 +16,7 @@ import { useCheckoutFlow, type CheckoutFlow } from "../hooks/use-checkout-flow";
 import type { QuotedPreview } from "../hooks/use-checkout-queries";
 import { useSubmitOrder } from "../hooks/use-submit-order";
 import { paymentSplit } from "../lib/payment-split";
+import { useCheckoutStore } from "../store/checkout-store";
 import { CheckoutActionButton, MobileActionBar } from "./checkout-action-button";
 import { DeliveryStep } from "./delivery-step";
 import { OrderSummary } from "./order-summary";
@@ -23,6 +24,7 @@ import { PaymentStep } from "./payment-step";
 
 function Stepper({ step }: { step: 1 | 2 }) {
   const t = useTranslations("checkout.steps");
+
   const steps = [
     { id: 1, label: t("delivery") },
     { id: 2, label: t("payment") },
@@ -50,6 +52,7 @@ function Stepper({ step }: { step: 1 | 2 }) {
             >
               {isDone ? <Check className="size-4" aria-hidden /> : item.id}
             </span>
+
             <span
               className={cn(
                 "text-sm font-medium",
@@ -58,6 +61,7 @@ function Stepper({ step }: { step: 1 | 2 }) {
             >
               {item.label}
             </span>
+
             {index < steps.length - 1 ? (
               <span aria-hidden className="h-px flex-1 bg-border" />
             ) : null}
@@ -79,20 +83,13 @@ function CheckoutSkeleton() {
         <Skeleton className="h-52 rounded-2xl" />
         <Skeleton className="h-44 rounded-2xl" />
       </div>
+
       <Skeleton className="h-64 rounded-2xl" />
     </div>
   );
 }
 
-function Notice({
-                  title,
-                  description,
-                  action,
-                }: {
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}) {
+function Notice({ title }: { title: string }) {
   return (
     <Surface className="flex flex-col items-center gap-3 py-14 text-center">
       <ShoppingCart
@@ -100,12 +97,6 @@ function Notice({
         aria-hidden
       />
       <h2 className="font-display text-xl font-semibold">{title}</h2>
-      {description ? (
-        <p className="max-w-sm text-sm text-muted-foreground">
-          {description}
-        </p>
-      ) : null}
-      {action}
     </Surface>
   );
 }
@@ -166,12 +157,20 @@ function CheckoutBody({
           split={paymentSplit(flow.paymentMethod, preview)}
           isRefreshing={!flow.isFresh}
           showPayment={flow.step === 2}
-          action={<CheckoutActionButton action={action} />}
+          action={
+            <CheckoutActionButton
+              action={action}
+              busy={!flow.isFresh}
+            />
+          }
         />
       </div>
 
       <MobileActionBar>
-        <CheckoutActionButton action={action} />
+        <CheckoutActionButton
+          action={action}
+          busy={!flow.isFresh}
+        />
       </MobileActionBar>
     </>
   );
@@ -179,8 +178,32 @@ function CheckoutBody({
 
 export function CheckoutView() {
   const t = useTranslations("checkout");
+  const router = useRouter();
   const flow = useCheckoutFlow();
   const { preview } = flow;
+
+  const isLeaving = useCheckoutStore((state) => state.isLeaving);
+
+  // A new visit starts with nothing left over from a previous order.
+  useEffect(() => {
+    useCheckoutStore.getState().markEntered();
+  }, []);
+
+  const isCartEmpty =
+    preview.isError &&
+    toApiError(preview.error).code === "CART_EMPTY";
+
+  // Nothing to check out: go to the cart instead of explaining it here.
+  // Items of a guest cart that are still being merged are not "empty",
+  // and neither is the cart of an order that has just been placed.
+  const shouldLeave =
+    isCartEmpty && !flow.pendingGuest && !isLeaving;
+
+  useEffect(() => {
+    if (shouldLeave) {
+      router.replace(shopRoutes.cart);
+    }
+  }, [shouldLeave, router]);
 
   let body: ReactNode;
 
@@ -194,23 +217,11 @@ export function CheckoutView() {
         }}
       />
     );
-  } else if (
-    preview.isError &&
-    toApiError(preview.error).code === "CART_EMPTY"
-  ) {
-    body = flow.pendingGuest ? (
-      <Notice title={t("merging")} />
-    ) : (
-      <Notice
-        title={t("empty.title")}
-        description={t("empty.description")}
-        action={
-          <Button asChild size="xl" className="mt-2 rounded-full">
-            <Link href={shopRoutes.shop}>{t("empty.cta")}</Link>
-          </Button>
-        }
-      />
-    );
+  } else if (isCartEmpty && flow.pendingGuest) {
+    body = <Notice title={t("merging")} />;
+  } else if (isCartEmpty) {
+    // Shown only for the moment before the cart page opens.
+    body = <CheckoutSkeleton />;
   } else if (preview.isError) {
     body = (
       <QueryError
@@ -229,7 +240,9 @@ export function CheckoutView() {
       <h1 className="font-display text-2xl font-bold sm:text-3xl">
         {t("title")}
       </h1>
+
       <Stepper step={flow.step} />
+
       {body}
     </div>
   );
