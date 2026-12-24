@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { wishlistService } from "../api/cart.service";
@@ -70,15 +72,14 @@ function useWishlistActions() {
     },
 
     isPending: mutation.isPending,
-
-    /** e.g. 409 `WISHLIST_FULL`. */
     error: mutation.error,
-
     reset: mutation.reset,
   };
 }
 
-/** The heart on one product card or the product page. */
+/**
+ * The heart on one product card or the product page.
+ */
 export function useWishlistItem(productId: string) {
   const context = useListsContext();
   const actions = useWishlistActions();
@@ -108,7 +109,10 @@ export function useWishlistItem(productId: string) {
   };
 }
 
-/** The wishlist page: server products for signed-in users or locally priced products for guests. */
+/**
+ * The wishlist page: server products for signed-in users
+ * or locally priced products for guests.
+ */
 export function useWishlistView() {
   const context = useListsContext();
 
