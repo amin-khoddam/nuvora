@@ -2,7 +2,12 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Heart, LoaderCircle, ShoppingCart, Star } from "lucide-react";
+import {
+  Heart,
+  LoaderCircle,
+  ShoppingCart,
+  Star,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Surface } from "@/components/ui/surface";
@@ -12,7 +17,10 @@ import { useWishlistItem } from "@/features/cart/hooks/use-wishlist";
 import { Link } from "@/i18n/navigation";
 import { shimmerClass } from "@/lib/shimmer";
 import { cn } from "@/lib/utils";
-import { formatCompactNumber, formatPrice } from "../lib/format";
+import {
+  formatCompactNumber,
+  formatPrice,
+} from "../lib/format";
 import type { Product } from "../types";
 
 interface ProductCardProps {
@@ -36,17 +44,15 @@ export function ProductCard({
   const wishlist = useWishlistItem(product.id);
   const cartLine = useCartLine(product.defaultVariantId);
 
-  const isBusy = isLoading || wishlist.isPending;
-
   return (
     <Surface
       padding="sm"
       interactive
-      aria-busy={isBusy || undefined}
+      aria-busy={isLoading || undefined}
       className={cn(
         "relative flex h-full flex-col",
         !isElevated && "shadow-none hover:shadow-none",
-        isBusy && shimmerClass,
+        isLoading && shimmerClass,
       )}
     >
       {showDiscountBadge && product.discountPercent !== null ? (
@@ -69,11 +75,19 @@ export function ProductCard({
         disabled={wishlist.isPending}
         onClick={wishlist.toggle}
       >
-        <Heart
-          className={cn(
-            wishlist.isWishlisted && "fill-destructive text-destructive",
-          )}
-        />
+        {wishlist.isPending ? (
+          <LoaderCircle
+            className="size-4 animate-spin"
+            aria-hidden
+          />
+        ) : (
+          <Heart
+            className={cn(
+              wishlist.isWishlisted &&
+              "fill-destructive text-destructive",
+            )}
+          />
+        )}
       </Button>
 
       <div className="relative aspect-[4/3] w-full">
@@ -106,7 +120,10 @@ export function ProductCard({
 
             {product.compareAtPrice !== null ? (
               <span className="text-xs text-muted-foreground line-through">
-                {formatPrice(product.compareAtPrice, product.currency)}
+                {formatPrice(
+                  product.compareAtPrice,
+                  product.currency,
+                )}
               </span>
             ) : null}
           </p>
@@ -141,10 +158,15 @@ export function ProductCard({
             !cartLine.isReady ||
             cartLine.isPending
           }
-          onClick={() => cartLine.setQuantity(cartLine.quantity + 1)}
+          onClick={() =>
+            cartLine.setQuantity(cartLine.quantity + 1)
+          }
         >
           {cartLine.isPending ? (
-            <LoaderCircle className="animate-spin" aria-hidden />
+            <LoaderCircle
+              className="animate-spin"
+              aria-hidden
+            />
           ) : (
             <ShoppingCart aria-hidden />
           )}
