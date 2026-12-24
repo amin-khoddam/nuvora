@@ -21,7 +21,10 @@ interface Options {
   onContinue: () => void;
 }
 
-/** The one primary action of the page: "continue" on step 1, "pay" on step 2. Shown in the summary card and in the mobile bar. */
+/**
+ * The one primary action of the page: "continue" on step 1,
+ * "pay" on step 2. Shown in the summary card and in the mobile bar.
+ */
 export function useCheckoutAction({
                                     flow,
                                     preview,
@@ -30,11 +33,14 @@ export function useCheckoutAction({
                                   }: Options): CheckoutAction {
   const t = useTranslations("checkout.actions");
 
+  // The button waits together with the summary while the quote is being read again.
+  const isQuoting = !flow.isFresh;
+
   if (flow.step === 1) {
     return {
       label: t("continue"),
       disabled: !(flow.step1Valid && flow.isFresh),
-      busy: false,
+      busy: isQuoting,
       run: onContinue,
     };
   }
@@ -57,7 +63,7 @@ export function useCheckoutAction({
         ? t("placeOrder")
         : t("pay"),
     disabled: !ready || submit.isBusy,
-    busy: submit.isBusy,
+    busy: submit.isBusy || isQuoting,
     run: () => {
       if (
         !ready ||
