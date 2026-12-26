@@ -8,6 +8,7 @@ import { cartKeys } from "@/features/cart/query-keys";
 import { ordersKeys } from "@/features/orders/query-keys";
 import { useAppLocale } from "@/hooks/use-app-locale";
 import { useRouter } from "@/i18n/navigation";
+import { isTransientFailure, retryWhile } from "@/lib/retry";
 import { checkoutService, type CreateOrderInput } from "../api/checkout.service";
 import type { OrderView } from "../api/schemas";
 import { checkoutKeys } from "../query-keys";
@@ -36,18 +37,36 @@ export function useSubmitOrder() {
   const [ended, setEnded] = useState(false);
 
   const mutation = useMutation({
-    mutationFn: async ({ input, key }: { input: CreateOrderInput; key: string }): Promise<Outcome> => {
-      const order = await checkoutService.createOrder(input, key, locale);
+    mutationFn: async ({
+                         input,
+                         key,
+                       }: {
+      input: CreateOrderInput;
+      key: string;
+    }): Promise<Outcome> => {
+      const order = await retryWhile(
+        () => checkoutService.createOrder(input, key, locale),
+        isTransientFailure,
+      );
+
       if (order.nextAction !== "PAY") return { kind: "done", order };
 
       try {
-        const started = await checkoutService.payOrder(order.id, locale);
-        if (!isSafeGatewayUrl(started.redirectUrl)) throw new Error("The payment link is not safe");
+        const started = await retryWhile(
+          () => checkoutService.payOrder(order.id, locale),
+          isTransientFailure,
+        );
+
+        if (!isSafeGatewayUrl(started.redirectUrl)) {
+          throw new Error("The payment link is not safe");
+        }
+
         return { kind: "redirect", order, redirectUrl: started.redirectUrl };
       } catch {
         return { kind: "unpaid", order };
       }
     },
+
     onSuccess: async (outcome) => {
       const store = useCheckoutStore.getState();
 
@@ -77,12 +96,17 @@ export function useSubmitOrder() {
       store.clearAttempt();
       setEnded(true);
     },
+
     // A changed price, a sold-out item or a full slot: show what is true now.
-    onError: () => void queryClient.invalidateQueries({ queryKey: checkoutKeys.all }),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: checkoutKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ordersKeys.all });
+    },
   });
 
   function submit(input: CreateOrderInput) {
     const store = useCheckoutStore.getState();
+
     const attempt = reuseOrCreate(
       store.attempt,
       fingerprintOf({
@@ -102,9 +126,17 @@ export function useSubmitOrder() {
   }
 
   /** Kept busy after a redirect starts, so the button cannot be pressed again while the page unloads. */
-  const isBusy = mutation.isPending || (mutation.isSuccess && mutation.data.kind === "redirect");
+  const isBusy =
+    mutation.isPending ||
+    (mutation.isSuccess && mutation.data.kind === "redirect");
 
-  return { submit, isBusy, error: mutation.error, isError: mutation.isError, ended };
+  return {
+    submit,
+    isBusy,
+    error: mutation.error,
+    isError: mutation.isError,
+    ended,
+  };
 }
 
 export type SubmitOrder = ReturnType<typeof useSubmitOrder>;
