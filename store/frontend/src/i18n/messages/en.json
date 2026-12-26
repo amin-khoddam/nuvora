@@ -938,7 +938,8 @@
       "pay": "Place order and pay",
       "placeOrder": "Place order",
       "paying": "Please wait…",
-      "editCart": "Edit cart"
+      "editCart": "Edit cart",
+      "viewOrders": "View my orders"
     },
     "errors": {
       "cartEmpty": "Your cart is empty.",
@@ -962,7 +963,8 @@
       "network": "Can't reach the server. Check your connection.",
       "generic": "Something went wrong. Please try again.",
       "orderEnded": "This order has ended. Review your cart and try again.",
-      "paymentStartFailed": "Your order was placed, but the payment page didn't open. Continue the payment from here."
+      "paymentStartFailed": "Your order was placed, but the payment page didn't open. Continue the payment from here.",
+      "orderUncertain": "The connection dropped while placing your order, so we can't tell whether it went through. Press the button again (it never places a second order), or check your orders."
     }
   },
   "orders": {

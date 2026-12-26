@@ -17,6 +17,8 @@ import type { SubmitOrder } from "../hooks/use-submit-order";
 import { isStockProblem } from "../lib/checkout-errors";
 import { couponErrorKey, isJudgingCoupon, normalizeCouponInput } from "../lib/coupon";
 import { formatMoneyText, isWalletShort, isZeroAmount } from "../lib/money";
+import { isTransientFailure } from "@/lib/retry";
+import { checkoutRoutes } from "../routes";
 import { SectionCard } from "./section-card";
 
 function CouponBox({
@@ -276,22 +278,32 @@ export function PaymentStep({
 
       {submit.isError ? (
         <div className="flex flex-col items-start gap-2">
-          <FormMessage tone="error">
-            {errorMessage(submit.error) ?? t("errors.generic")}
-          </FormMessage>
-
-          {isStockProblem(submit.error) ? (
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="rounded-full"
-            >
-              <Link href={shopRoutes.cart}>
-                {t("problems.editCart")}
-              </Link>
-            </Button>
-          ) : null}
+          {isTransientFailure(submit.error) ? (
+            <>
+              {/* No answer at all: the order may or may not exist. Pressing the button again is safe (same key). */}
+              <FormMessage tone="error">
+                {t("errors.orderUncertain")}
+              </FormMessage>
+              <Button asChild variant="outline" size="sm" className="rounded-full">
+                <Link href={checkoutRoutes.orders}>
+                  {t("actions.viewOrders")}
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <FormMessage tone="error">
+                {errorMessage(submit.error) ?? t("errors.generic")}
+              </FormMessage>
+              {isStockProblem(submit.error) ? (
+                <Button asChild variant="outline" size="sm" className="rounded-full">
+                  <Link href={shopRoutes.cart}>
+                    {t("problems.editCart")}
+                  </Link>
+                </Button>
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
 
