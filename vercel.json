@@ -12,23 +12,13 @@
       "outputDirectory": ".",
       "functions": {
         "src/main.ts": {
-          "includeFiles": "node_modules/argon2/**/*"
+          "includeFiles": "{store/backend/node_modules,node_modules}/{argon2,@phc,node-gyp-build,node-addon-api}/**"
         }
       }
     }
   },
   "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": {
-        "service": "backend"
-      }
-    },
-    {
-      "source": "/(.*)",
-      "destination": {
-        "service": "frontend"
-      }
-    }
+    { "source": "/api/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]
 }
