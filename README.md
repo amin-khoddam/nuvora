@@ -1,6 +1,6 @@
 # Nuvora
 
-A bilingual B2B marketplace platform built with a modern full-stack TypeScript architecture.
+A bilingual marketplace platform built with a modern full-stack TypeScript architecture.
 
 Nuvora brings together customers, suppliers, and administrators in one marketplace experience. The project focuses on role-based workflows, tender management, real-time communication, and AI-assisted interactions.
 
