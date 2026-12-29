@@ -1,22 +1,42 @@
-Copyright (c) 2026 Amin Khoddam.
-All rights reserved.
+PROPRIETARY SOFTWARE LICENSE
+Copyright (c) 2026 Amin Khoddam. All rights reserved.
 
-Nuvora is proprietary software. This repository is made publicly
-available for viewing and evaluation purposes only.
+1. OWNERSHIP
+The source code and original materials in this repository (the "Software")
+are proprietary and are owned by the copyright holder, except for
+third-party components that are identified as being subject to their
+own licenses.
 
-Except for the limited permissions required to access and view this
-public repository under GitHub's Terms of Service and applicable law,
-no license or other rights are granted to any person or entity.
+2. PUBLIC AVAILABILITY
+This repository is published publicly solely to allow people to view
+and evaluate the Software, including for portfolio and recruitment
+review. Public availability does not make the Software open source and
+does not grant a general right to use it.
 
-Without prior written permission from the copyright holder, you may
-not use, reproduce, modify, adapt, distribute, publish, sublicense,
-sell, or create derivative works from this software or any substantial
-part of its source code.
+3. RESTRICTIONS
+Except for permissions that GitHub's Terms of Service grant in order
+to operate GitHub and its public-repository features, and except where
+applicable law expressly permits otherwise, no permission is granted
+to copy, reproduce, modify, adapt, distribute, publish, sublicense,
+sell, commercially exploit, or create derivative works from the
+Software, in whole or in substantial part, without prior written
+permission from the copyright holder.
 
-Access to this public repository does not grant permission to use this
-software in production, in a commercial product, or in another project.
+Viewing the repository for personal evaluation and recruitment review
+is permitted. Any other use requires prior written permission.
 
+4. THIRD-PARTY MATERIALS
+Third-party libraries, tools, fonts, icons, images, and other materials
+remain subject to their own copyright notices and license terms. This
+license does not replace or override those terms.
+
+5. NO WARRANTY
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
 EXPRESS OR IMPLIED, TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW.
 
-For permission requests, contact the copyright holder.
+6. PERMISSION REQUESTS
+For written permission beyond the evaluation use described above,
+contact the copyright holder through the contact details on the
+copyright holder's GitHub profile.
+
+This notice is not legal advice.
