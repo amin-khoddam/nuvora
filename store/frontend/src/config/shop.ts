@@ -3,7 +3,7 @@ import type { ProductCollection } from "@/features/shop/types";
 export const shopRoutes = {
     home: "/",
     shop: "/shop",
-    categories: "/categories",
+    categories: "/shop",
     /** Accepts one slug or the whole slug chain: `/shop/audio/headphones/gaming`. */
     category: (path: string | readonly string[]) => {
         const slugs = typeof path === "string" ? [path] : path;
@@ -25,7 +25,7 @@ export const footerColumns = [
         id: "shop",
         links: [
             { id: "allProducts", href: "/shop" },
-            { id: "categories", href: "/categories" },
+            { id: "categories", href: "/shop" },
             { id: "deals", href: "/deals" },
             { id: "newArrivals", href: "/new-arrivals" },
         ],
